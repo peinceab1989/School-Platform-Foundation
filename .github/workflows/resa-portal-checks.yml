@@ -71,8 +71,12 @@ jobs:
           supabase/functions/resa-ai-assistant/index.ts
           supabase/functions/resa-public-customer-care/index.ts
 
-      - name: Test RESA AI assistant request validation
-        run: deno test --node-modules-dir=auto supabase/functions/resa-ai-assistant/index_test.ts
+      - name: Test RESA AI assistant request validation and governance
+        run: >-
+          deno test --node-modules-dir=auto
+          supabase/functions/resa-ai-assistant/index_test.ts
+          supabase/functions/resa-ai-assistant/governance_test.ts
+          supabase/functions/resa-ai-assistant/faq_test.ts
 
       - name: Test RESA push audience authorization
         run: deno test --node-modules-dir=auto supabase/functions/resa-push-dispatch/parent-audience_test.ts
