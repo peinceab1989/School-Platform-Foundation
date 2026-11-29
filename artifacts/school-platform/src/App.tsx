@@ -41,6 +41,7 @@ const SchoolServicesPage = lazy(() => import('@/pages/school-services'));
 const FeesManagementPage = lazy(() => import('@/pages/fees-management'));
 const PaymentGatewaySettingsPage = lazy(() => import('@/pages/payment-gateway-settings'));
 const AdmissionsApplicationPage = lazy(() => import('@/pages/admissions-application'));
+const PublicAskResaPage = lazy(() => import('@/pages/public-ask-resa'));
 const AdmissionsManagementPage = lazy(() => import('@/pages/admissions-management'));
 const SchoolCalendarPage = lazy(() => import('@/pages/school-calendar'));
 const ExternalCbtRegistrationPage = lazy(() => import('@/pages/external-cbt-registration'));
@@ -3764,6 +3765,7 @@ function AppRoutes() {
         <Route path="/" component={() => <PublicModuleGate moduleKey="resa_public_home"><ManagedPageOverride slug="home" fallback={<PublicHome />} /></PublicModuleGate>} />
         {/* Some mobile browsers may retain the explicit document path. */}
         <Route path="/index.html" component={() => <PublicModuleGate moduleKey="resa_public_home"><ManagedPageOverride slug="home" fallback={<PublicHome />} /></PublicModuleGate>} />
+        <Route path="/ask-resa" component={() => <PublicModuleGate moduleKey="resa_public_ask"><PublicAskResaPage /></PublicModuleGate>} />
         <Route path="/about" component={() => <PublicModuleGate moduleKey="resa_about"><ManagedPageOverride slug="about" fallback={<AboutPage />} /></PublicModuleGate>} />
         <Route path="/academics" component={() => <PublicModuleGate moduleKey="resa_academics"><ManagedPageOverride slug="academics" fallback={<AcademicsPage />} /></PublicModuleGate>} />
         <Route
