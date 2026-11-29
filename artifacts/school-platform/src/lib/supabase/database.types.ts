@@ -406,6 +406,7 @@ export interface Database {
           seo_description: string | null;
           published_at: string | null;
           sort_order: number;
+          page_layout: unknown;
         }[];
       };
 
