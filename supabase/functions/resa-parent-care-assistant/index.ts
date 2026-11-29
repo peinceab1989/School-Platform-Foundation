@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
       .eq("school_id", SCHOOL_ID).eq("id", parentAccount.parent_guardian_id)
       .eq("portal_enabled", true).maybeSingle();
     if (guardianError) throw guardianError;
-    if (!guardian) return reply(403, { error: "Your verified parent portal access is not active." }, origin);
+    if (!guardian || !guardian.person_id) return reply(403, { error: "Your verified parent portal access is not active." }, origin);
 
     const { data: personLink, error: personLinkError } = await service
       .from("people")
