@@ -342,10 +342,10 @@ export default function ResaAssistantWidget() {
 
   function speakAnswer(value: string, resumeVoice = false) {
     if (!("speechSynthesis" in window)) { setVoiceError("Spoken responses are not supported by this browser. Continue with the transcript."); setVoiceState("error"); return; }
-    const plainText = value.replace(/#{1,6}\\s*/g, "")
-      .replace(/\\*{1,3}([^*]+)\\*{1,3}/g, "$1")
-      .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
-      .replace(/<[^>]*>/g, " ").replace(/[_>#]/g, " ").replace(/\\s+/g, " ").trim();
+    const plainText = value.replace(/#{1,6}\s*/g, "")
+      .replace(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]*>/g, " ").replace(/[_>#]/g, " ").replace(/\s+/g, " ").trim();
     if (!plainText) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(plainText.slice(0, 5000));
