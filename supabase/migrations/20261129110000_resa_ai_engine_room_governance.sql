@@ -14,7 +14,7 @@ values (
     'ai_governance', jsonb_build_object(
       'assistant_enabled', true,
       'external_provider_enabled', false,
-      'allowed_roles', jsonb_build_array('visitor','parent','student','teacher','admin'),
+      'allowed_roles', jsonb_build_array('visitor','parent','student','teacher','staff','admin'),
       'capabilities', jsonb_build_array('answer_questions','explain_lessons','summarise_public_information','prepare_task_plans','draft_content','website_draft_assistance','practice_drills_support'),
       'action_execution_enabled', false,
       'require_human_approval', jsonb_build_array('publish_content','send_messages','change_permissions','financial_operations','modify_student_records','delete_records','change_school_settings'),
