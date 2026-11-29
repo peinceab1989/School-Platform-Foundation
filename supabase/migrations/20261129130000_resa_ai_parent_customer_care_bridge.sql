@@ -20,10 +20,10 @@ declare
   v_conversation_id uuid;
   v_chat_enabled boolean := false;
   v_channel_allowed boolean := false;
+  v_channel_policy jsonb := '{}'::jsonb;
   v_ai_enabled boolean := false;
   v_ai_assistant_enabled boolean := false;
   v_ai_capabilities jsonb := '[]'::jsonb;
-  v_student_name text;
   v_message text;
 begin
   -- Only route checkpoint absence alerts. Arrival/departure notifications remain unchanged.
@@ -41,8 +41,8 @@ begin
     return new;
   end if;
 
-  select coalesce(cs.chat_enabled, false)
-    into v_chat_enabled
+  select coalesce(cs.chat_enabled, false), coalesce(cs.channel_policy, '{}'::jsonb)
+    into v_chat_enabled, v_channel_policy
   from public.resa_chat_settings cs
   where cs.school_id = new.school_id;
 
@@ -50,7 +50,9 @@ begin
     return new;
   end if;
 
-  v_channel_allowed := public.resa_communication_channel_allowed(new.school_id, 'customer_care');
+  -- This trigger runs without a caller JWT. Read only the administrator-controlled
+  -- channel switch directly instead of calling the auth.uid()-dependent invoker helper.
+  v_channel_allowed := coalesce(v_channel_policy ->> 'customer_care', 'true') = 'true';
   if not coalesce(v_channel_allowed, false) then
     return new;
   end if;
@@ -113,12 +115,6 @@ begin
   if v_admin_user_id is null or v_admin_user_id = v_parent_user_id then
     return new;
   end if;
-
-  select concat_ws(' ', p.first_name, p.middle_name, p.last_name)
-    into v_student_name
-  from public.students st
-  join public.people p on p.id = st.person_id and p.school_id = st.school_id
-  where st.id = new.student_id and st.school_id = new.school_id;
 
   -- Reuse the existing attendance Customer Care thread for this parent/admin pair.
   select c.id
