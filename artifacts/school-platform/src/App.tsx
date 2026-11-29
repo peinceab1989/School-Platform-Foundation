@@ -1481,7 +1481,7 @@ function NexusDashboard({
       const client = getSupabaseClient();
       const { data, error } = await client
         .from("nexus_module_controls")
-        .update({ settings: nextSettings })
+        .update({ settings: nextSettings, updated_at: new Date().toISOString() })
         .eq("module_key", "resa_ai_platform")
         .eq("updated_at", aiModule.updated_at)
         .select("module_key")
