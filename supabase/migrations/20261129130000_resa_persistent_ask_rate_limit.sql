@@ -28,7 +28,10 @@ as $function$
 declare
   current_count integer;
 begin
-  if p_fingerprint_hash is null or p_fingerprint_hash !~ '^[0-9a-f]{64}
+  if p_fingerprint_hash is null
+     or p_fingerprint_hash !~ '^[0-9a-f]{64}$'
+     or p_max is null or p_max < 1 or p_max > 1000
+     or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 86400 then
     raise exception 'Invalid rate limit request';
   end if;
 
@@ -55,36 +58,6 @@ begin
   )
   delete from public.resa_public_ask_rate_limits as rate_limit
   where rate_limit.id in (select id from expired);
-  return true;
-end;
-$function$;
-
-revoke all on function public.resa_public_ask_consume_rate_limit(text, integer, integer)
-  from public, anon, authenticated;
-grant execute on function public.resa_public_ask_consume_rate_limit(text, integer, integer)
-  to service_role;
-
-     or p_max is null or p_max < 1 or p_max > 1000
-     or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 86400 then
-    raise exception 'Invalid rate limit request';
-  end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(p_fingerprint_hash, 0));
-  select count(*)::integer into current_count
-  from public.resa_public_ask_rate_limits
-  where fingerprint_hash = p_fingerprint_hash
-    and created_at >= now() - make_interval(secs => p_window_seconds);
-
-  if current_count >= p_max then
-    return false;
-  end if;
-
-  insert into public.resa_public_ask_rate_limits(fingerprint_hash)
-  values (p_fingerprint_hash);
-
-  delete from public.resa_public_ask_rate_limits
-  where fingerprint_hash = p_fingerprint_hash
-    and created_at < now() - interval '1 day';
   return true;
 end;
 $function$;
