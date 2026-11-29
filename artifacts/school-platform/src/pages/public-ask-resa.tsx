@@ -30,7 +30,7 @@ export default function PublicAskResaPage() {
           <ShieldCheck className="mt-0.5 shrink-0" size={20} />
           <p>Never share passwords, one-time codes, card PINs or private learner records in a public chat. Ask RESA cannot approve admissions, confirm payments or change student records.</p>
         </div>
-        <p className="mt-6 text-sm text-slate-600">The Ask RESA chat panel opens automatically on this page. If it is unavailable, please use the school's official contact page.</p>
+        <p className="mt-6 text-sm text-slate-600">The Ask RESA chat panel opens automatically when the school has enabled the service. If it is not visible, please use the school's official contact page.</p>
         <Link href="/contact" className="mt-4 inline-flex rounded-lg bg-emerald-950 px-5 py-3 text-sm font-bold text-white">Visit RESA Contact</Link>
       </section>
     </main>
