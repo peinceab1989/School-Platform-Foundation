@@ -1,7 +1,7 @@
 export type ResaChatMessage = { role: "user" | "assistant"; content: string };
 export type PublicSchoolKnowledge = {
   name?: string; motto?: string; address?: string; phone?: string;
-  email?: string; whatsappPhone?: string; admissionsPhone?: string; academicSession?: string;
+  email?: string; whatsappPhone?: string; admissionsPhone?: string; academicSession?: string; website?: string;
 };
 
 export function localFaqAnswer(messages: ResaChatMessage[], school: PublicSchoolKnowledge = {}): string {
@@ -19,6 +19,9 @@ export function localFaqAnswer(messages: ResaChatMessage[], school: PublicSchool
   }
   if (/(pay|payment|paystack|receipt|transaction)/.test(question)) {
     return "Use only the payment option shown inside the official RESA website or portal. Keep your provider reference and receipt. A payment is treated as successful only after the server verifies it; a screenshot or enquiry is not proof of payment. If a verified payment is not reflected, contact the school Finance Office with the transaction reference—never share your card PIN, password or one-time code.";
+  }
+  if (/(enrol|enroll|class placement|assign.*class|place.*student)/.test(question)) {
+    return "An authorised administrator should first review and approve the admission application and confirm the learner's existing student record. Then open Class Enrolments, select the learner, current academic session and correct class, save, and verify the placement. Do not create a duplicate student record to work around a linking problem. Open the portal: /portal-options.";
   }
   if (/(id card|identity card|student card|passport photo|print.*card)/.test(question)) {
     return "An administrator can open Student ID Cards, find the correct learner, verify the name, admission number and class, upload or confirm the approved photograph, preview the card and then print it. Students can view their own card from My ID Card after approval. Open the portal: /portal-options.";
@@ -53,13 +56,14 @@ export function localFaqAnswer(messages: ResaChatMessage[], school: PublicSchool
   if (/(calendar|holiday|resumption|resume|school day|opening date|closing date|timetable)/.test(question)) {
     return "RESA's school calendar and timetable are controlled by the school administration. Please check the latest notice on the official website or your signed-in dashboard. I cannot confirm an unannounced holiday, resumption date or timetable change.";
   }
-  if (/(contact|address|location|where.*school|phone|email|customer care|customer-care|whatsapp)/.test(question)) {
+  if (/(contact|address|location|where.*school|phone|email|customer care|customer-care|whatsapp|website|web address|site link)/.test(question)) {
     const details = [
       school.address ? "Address: " + school.address : "",
       school.phone ? "Main phone: " + school.phone : "",
       school.admissionsPhone ? "Admissions: " + school.admissionsPhone : "",
       school.whatsappPhone ? "WhatsApp: " + school.whatsappPhone : "",
       school.email ? "Email: " + school.email : "",
+      school.website ? "Official website: " + school.website : "",
     ].filter(Boolean);
     return "RESA is " + (school.name || "Rhema Exploits Science Academy International") + " in Benin City, Nigeria. " +
       (details.length ? details.join(" | ") : "Please use the official Contact page for verified contact details.") +
