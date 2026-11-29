@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
+export const RESA_SCHOOL_ID = "469a9ed9-8e6c-45b8-a76c-89536adb1d3d";
+
 export type ResaVisualTheme = {
   primary: string;
   accent: string;
@@ -71,9 +73,14 @@ export function useResaVisualTheme(surface: "website" | "portal") {
     let active = true;
     void (async () => {
       try {
-        const { data, error } = await (getSupabaseClient() as any).rpc("get_resa_visual_theme", { p_surface: surface });
+        const { data, error } = await (getSupabaseClient() as any)
+          .from("resa_public_visual_themes")
+          .select(surface === "website" ? "website_theme" : "portal_theme")
+          .eq("school_id", RESA_SCHOOL_ID)
+          .maybeSingle();
         if (error) throw error;
-        if (active && data && typeof data === "object") setTheme(normaliseResaTheme(data));
+        const published = surface === "website" ? data?.website_theme : data?.portal_theme;
+        if (active && published && typeof published === "object") setTheme(normaliseResaTheme(published));
       } catch {
         // Keep the existing RESA appearance if the optional theme endpoint is unavailable.
       }
