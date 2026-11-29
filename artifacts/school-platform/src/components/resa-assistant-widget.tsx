@@ -3,60 +3,9 @@ import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
 import { useLocation } from "wouter";
 import { Bot, MapPin, MessageCircle, Send, X, ArrowUpRight, RotateCcw } from "lucide-react";
 
-type HelpTopic = {
-  keys: string[];
-  title: string;
-  answer: string;
-  href: string;
-};
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type CustomerCareAvailability = { availability_enabled:boolean; availability_days:number[]; availability_start:string; availability_end:string; timezone:string; website_popup_enabled:boolean; soft_sound_enabled:boolean };
 const RESA_SCHOOL_ID = "469a9ed9-8e6c-45b8-a76c-89536adb1d3d";
-
-const helpTopics: HelpTopic[] = [
-  { keys: ["admission form number", "form number", "purchase admission form", "buy admission form", "when do i get my form number", "payment for admission form"], title: "Admission form payment and number", answer: "An admission or application form number must only be issued after the school has successfully verified the required form payment. Sending an enquiry or submitting an unpaid request does not generate a valid form number. Use only the school's official payment instructions and wait for confirmation from the authorised Finance/Admissions team. Never send card PINs, passwords or one-time codes in chat.", href: "/admissions" },
-  { keys: ["school calendar", "term dates", "school holidays", "resumption date", "school opening hours", "working days", "school closing time"], title: "School calendar and operating hours", answer: "The current school calendar, term dates, working days and any holiday or closure notices must be confirmed from an official RESA announcement or the school office. This help guide does not have a verified live calendar, so it will not guess dates or hours. Public information and authorised emergency communication remain available during school closures.", href: "/announcements" },
-  { keys: ["notification sound", "notification settings", "silent notifications", "mute notifications", "phone alerts", "push notifications"], title: "Notifications and sound settings", answer: "Open Notifications & sound settings from your dashboard to review available alert categories, sound choices, quiet hours and phone-notification registration. In-app sound and background phone alerts are different: background delivery also depends on your browser/device permission, internet connection, battery settings and Do Not Disturb mode. You can choose Silent where the setting is available.", href: "/notifications" },
-  { keys: ["staff appointment", "staff responsibility", "delegated responsibility", "duty assignment", "appoint a teacher", "appoint staff"], title: "Staff appointments and delegated duties", answer: "Authorised school administrators can record formal staff appointments and assign time-bounded responsibilities through HR & Employee Records. A delegated duty does not automatically grant a new portal role or permission to access unrelated student, finance or administration records. The staff member should use only the permissions assigned to their account.", href: "/hr-management" },
-  { keys: ["attendance", "clock in", "clock out", "biometric", "check in", "check out"], title: "Attendance", answer: "Administrators can review daily attendance and manage registered devices in Smart Attendance Centre. Teachers and other users should use the attendance options available to their assigned role. If a device or scan fails, do not create a duplicate record; ask an authorised administrator to review it.", href: "/attendance" },
-  { keys: ["result", "results", "report card", "grade", "score"], title: "Results", answer: "Students and parents can view results after the school publishes them. Authorised staff use Results Management to enter, review and publish results. Unpublished results may not appear in student or parent accounts.", href: "/results-management" },
-  { keys: ["fee", "fees", "payment", "receipt", "school fees"], title: "Fees and payments", answer: "Parents can review available fee information from the parent dashboard. Payments and receipts must follow the school's finance verification process. A payment should not be treated as confirmed until an authorised finance officer verifies it.", href: "/fees-management" },
-  { keys: ["assignment", "assignments", "homework", "project", "practical"], title: "Assignments", answer: "Teachers publish assignments for their assigned classes and subjects. Students open published work from their assignments area and submit the requested evidence. Only the assigned teacher and authorised school staff should review private submissions.", href: "/student-assignments" },
-  { keys: ["cbt", "exam", "examination", "test"], title: "Examinations and CBT", answer: "Students can access examinations that have been published for their class and session. Teachers and administrators manage examinations through their authorised examination tools. If an exam is missing, check its publication status and class/session assignment.", href: "/examinations" },
-  { keys: ["map", "maps", "direction", "directions", "location", "where is resa", "address"], title: "Maps and directions", answer: "Open RESA Maps & Places to search for destinations, view the school location and open live directions in Google Maps. Route times and road conditions are supplied by Google Maps and can change.", href: "/maps" },
-  { keys: ["teacher", "class", "classes", "subject", "assign teacher", "teaching assignment"], title: "Classes and teaching assignments", answer: "Administrators maintain classes and subjects and assign teachers to the correct class, subject and academic session. Teachers should only work with classes and subjects assigned to their account.", href: "/teaching-assignments" },
-  { keys: ["admission", "admissions", "enrolment", "enrollment", "register student"], title: "Admissions and enrolment", answer: "Admissions staff manage applications and admission decisions. Form numbers are issued only after the required form payment has been successfully verified; an enquiry or unpaid request does not qualify. After approval, authorised staff should complete the learner's class enrolment for the correct academic session. Do not create a second student record to solve a linking issue.", href: "/admissions-management" },
-  { keys: ["staff", "invite teacher", "staff invitation", "approve teacher"], title: "Staff accounts", answer: "Administrators use Staff Invitations to invite and manage staff access. Only approve a person after verifying their identity and role. Existing accounts and permissions should not be changed casually.", href: "/staff-invitations" },
-  { keys: ["parent", "guardian", "link child", "link learner"], title: "Parents and guardians", answer: "Parent accounts should only be linked to learners after the relationship and learner details have been verified by authorised school staff. Parents can then view information for learners linked to their account.", href: "/parent-management" },
-  { keys: ["drive", "upload", "photo", "video", "file"], title: "RESA Drive", answer: "RESA Drive is used for school-managed files and media. Uploads should follow the school's file-size and access rules. If a file does not appear after upload, check its upload status before uploading it again.", href: "/school-services" },
-  { keys: ["message", "messages", "communication", "announcement", "chat", "customer care", "contact admin", "support"], title: "RESA Communication Centre", answer: "Open RESA Chat to contact an administrator through in-app Customer Care, or start a private conversation with another school member when the administrator has enabled that sender-to-recipient permission. Choose a recipient category first; if access is not enabled, ask the school administrator. New messages appear in the recipient's portal inbox and phone alerts when enabled.", href: "/resa-chat?channel=customer_care" },
-  { keys: ["settings", "school profile", "school information"], title: "School settings", answer: "School settings should only be changed by authorised administrators. Confirm the academic session, term and school details before saving changes that affect the wider portal.", href: "/school-settings" },
-  { keys: ["school name", "about resa", "about the school", "school motto", "motto"], title: "About RESA", answer: "Rhema Exploits Science Academy International (RESA) is in Benin City, Edo State. The school motto is PASSION • SKILLS • EXCELLENT SPIRIT. For official school information and current announcements, contact the school directly.", href: "/" },
-  { keys: ["school address", "resa address", "school location", "where is the school", "school phone", "school email", "contact resa", "contact the school"], title: "School contact and location", answer: "Rhema Exploits Science Academy International is at 1 Smiling George Way, Behind Mat Ice, Opp. Winners’ Chapel, Sapele Road, Benin City, Edo State, Nigeria. Phone: +234 805 842 2691. Email: rhemaexploitsacademy@gmail.com.", href: "/maps" },
-  { keys: ["apply for admission", "how to apply", "admission process", "admission form"], title: "How to enquire about admission", answer: "Use the Admissions section of the RESA website to review the application route and submit the required details. Admission availability, current requirements, fees and decisions must be confirmed by the school; Ask RESA cannot approve an application or confirm a place.", href: "/admissions" },
-  { keys: ["forgot password", "reset password", "cannot log in", "login problem", "sign in problem"], title: "Login and password help", answer: "Use the portal’s official password-reset option if it is available on your sign-in screen. Never share your password or one-time verification code with anyone, including in this chat. If you cannot regain access, contact an authorised school administrator to verify your account.", href: "/login" },
-];
-
-function normalise(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-}
-
-function findTopic(question: string) {
-  const q = normalise(question);
-  if (!q) return undefined;
-  return helpTopics
-    .map(topic => ({
-      topic,
-      score: topic.keys.reduce((best, key) => {
-        const keyword = normalise(key);
-        return keyword && (q === keyword || q.includes(` ${keyword} `) || q.startsWith(`${keyword} `) || q.endsWith(` ${keyword}`))
-          ? Math.max(best, keyword.split(" ").length + (q === keyword ? 2 : 0))
-          : best;
-      }, 0),
-    }))
-    .filter(item => item.score > 0)
-    .sort((a, b) => b.score - a.score)[0]?.topic;
-}
 
 export default function ResaAssistantWidget() {
   const [path] = useLocation();
@@ -79,23 +28,29 @@ export default function ResaAssistantWidget() {
   const [availability, setAvailability] = useState<CustomerCareAvailability | null>(null);
   const [showAvailabilityPrompt, setShowAvailabilityPrompt] = useState(false);
   const [customerCareOnline, setCustomerCareOnline] = useState(false);
-  const [publicAskEnabled,setPublicAskEnabled] = useState(true);
+  // Public Ask RESA is governed by the Engine Room. Keep it unavailable until
+  // the public-module control has been positively verified.
+  const [publicAskEnabled,setPublicAskEnabled] = useState(false);
   const soundAttempted = useRef(false);
   const lastChimeDay = useRef("");
 
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useEffect(()=>{
     let alive=true;
-    if(!hasSupabaseConfig)return()=>{alive=false;};
+    if(!hasSupabaseConfig){
+      setPublicAskEnabled(false);
+      return()=>{alive=false;};
+    }
     void (async()=>{
       try{
         const {data,error}=await (getSupabaseClient() as any).rpc(
           "nexus_public_module_is_enabled",
           {p_module_key:"resa_public_ask"},
         );
-        if(alive&&!error)setPublicAskEnabled(data===true);
+        if(alive)setPublicAskEnabled(!error&&data===true);
       }catch{
-        // Keep the public help widget available if the control service is temporarily unavailable.
+        // Fail closed: an unavailable Engine Room control must not enable public Ask RESA.
+        if(alive)setPublicAskEnabled(false);
       }
     })();
     return()=>{alive=false;};
@@ -385,12 +340,12 @@ export default function ResaAssistantWidget() {
       setMessages([...history, { role: "assistant" as const, content: answer }].slice(-8));
       setFallbackNotice(data?.mode !== "ai");
     } catch {
-      const topic = findTopic(trimmed);
-      const answer = topic
-        ? `${topic.title}\n\n${topic.answer}\n\nSource: RESA's approved local help library. No external AI service was contacted for this reply.`
-        : "I do not have an approved answer to that question in RESA's current help library. I can help with attendance, results, fees and payments, assignments, examinations and CBT, admissions, staff accounts, parent accounts, classes, RESA Drive, school communication, school contact details and basic login guidance. For other questions or an official decision, please use the Portal Navigation Guide or contact RESA Customer Care. No external AI service was contacted.";
+      // The server is the sole authority for the Engine Room switch and
+      // capability checks. Never answer from a client-side FAQ after a
+      // denied, disabled, or unverifiable governance response.
+      const answer = "RESA AI is temporarily unavailable or disabled by the JETAB TECH Engine Room. You can still contact RESA Customer Care if that service is available.";
       setMessages([...history, { role: "assistant" as const, content: answer }].slice(-8));
-      setFallbackNotice(true);
+      setFallbackNotice(false);
     } finally {
       setAssistantBusy(false);
     }
