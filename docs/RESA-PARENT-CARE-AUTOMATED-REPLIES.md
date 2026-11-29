@@ -23,6 +23,8 @@ A reply is sent only when all of the following are true:
 
 All controls default to OFF when absent or unverifiable. No parent communication setting is enabled by a migration.
 
+Attendance-triggered absence conversations are a separate workflow. They additionally require the school-level `notify_parents_on_student_absence` setting and the `attendance_parent_follow_up` Engine Room capability. Both remain disabled unless the proprietor enables them. This automated-reply feature does not change either setting.
+
 ## Response limits
 
 The service uses only approved local FAQ text. It does not use an external model, API key, paid inference, SMS or WhatsApp.
