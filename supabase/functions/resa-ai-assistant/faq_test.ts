@@ -78,3 +78,10 @@ Deno.test("Ask RESA explains CBT publishing workflow", () => {
   assertEquals(answer.includes("Examinations"), true);
   assertEquals(answer.includes("Student CBT"), true);
 });
+
+
+Deno.test("Ask RESA distinguishes class enrolment from new admission enquiries", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How do I enrol an existing student in a class?" }]);
+  assertEquals(answer.includes("Class Enrolments"), true);
+  assertEquals(answer.includes("duplicate student record"), true);
+});
