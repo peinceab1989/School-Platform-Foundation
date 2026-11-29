@@ -78,6 +78,7 @@ const TeachingMaterialsPage = lazy(() => import('@/pages/teaching-materials'));
 const ResaChatPage = lazy(() => import('@/pages/resa-chat'));
 const PublicationCentre = lazy(() => import('@/pages/publication-centre'));
 const WebsiteManagerPage = lazy(() => import('@/pages/website-manager'));
+const ResaVisualDesignStudio = lazy(() => import('@/pages/resa-visual-design-studio'));
 const ManagedPublicPage = lazy(() => import('@/pages/managed-public-page'));
 const IdentitySecurityPage = lazy(() => import('@/pages/identity-security'));
 const TestDataSetupPage = lazy(() => import('@/pages/test-data-setup'));
@@ -3045,9 +3046,10 @@ function FoundationPage() {
     accessCheckState === 'success' &&
     adminMembership &&
     !membershipsLoading &&
-    currentPath === '/website-manager' &&
+    (currentPath === '/website-manager' || currentPath === '/visual-design-studio') &&
     session
   ) {
+    if (currentPath === '/visual-design-studio') return withAdminShell(<ResaVisualDesignStudio schoolId={adminMembership.schoolId} userId={session.user.id} />);
     return withAdminShell(<WebsiteManagerPage schoolId={adminMembership.schoolId} userId={session.user.id} />);
   }
 
@@ -3699,6 +3701,7 @@ function AppRoutes() {
         <Route path="/resa-drive" component={FoundationPage} />
         <Route path="/publication-centre" component={FoundationPage} />
         <Route path="/website-manager" component={FoundationPage} />
+        <Route path="/visual-design-studio" component={FoundationPage} />
         <Route path="/identity-security" component={FoundationPage} />
         <Route path="/notifications" component={FoundationPage} />
         <Route path="/technical-support" component={FoundationPage} />

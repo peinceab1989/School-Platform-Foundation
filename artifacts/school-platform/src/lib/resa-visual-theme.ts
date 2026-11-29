@@ -61,13 +61,14 @@ export function resaThemeStyle(theme: ResaVisualTheme): CSSProperties {
     "--resa-theme-background": theme.background,
     "--resa-theme-surface": theme.surface,
     "--resa-theme-text": theme.text,
-    "--resa-theme-font": theme.font,
+    "--resa-theme-font": `"${theme.font}"`,
     "--resa-theme-radius": `${theme.radius}px`,
+    fontFamily: theme.font,
     ...(theme.backgroundImage ? { backgroundImage: `linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)), url("${theme.backgroundImage}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
   } as CSSProperties;
 }
 
-export function useResaVisualTheme(surface: "website" | "portal") {
+export function useResaVisualTheme(surface: "website" | "portal", schoolId = RESA_SCHOOL_ID) {
   const [theme, setTheme] = useState<ResaVisualTheme>(DEFAULT_RESA_THEME);
   useEffect(() => {
     let active = true;
@@ -76,7 +77,7 @@ export function useResaVisualTheme(surface: "website" | "portal") {
         const { data, error } = await (getSupabaseClient() as any)
           .from("resa_public_visual_themes")
           .select(surface === "website" ? "website_theme" : "portal_theme")
-          .eq("school_id", RESA_SCHOOL_ID)
+          .eq("school_id", schoolId)
           .maybeSingle();
         if (error) throw error;
         const published = surface === "website" ? data?.website_theme : data?.portal_theme;
@@ -86,6 +87,6 @@ export function useResaVisualTheme(surface: "website" | "portal") {
       }
     })();
     return () => { active = false; };
-  }, [surface]);
+  }, [surface, schoolId]);
   return theme;
 }

@@ -131,8 +131,11 @@ export default function ResaVisualDesignStudio({ schoolId, userId }: { schoolId:
         .upsert(update, { onConflict: "school_id" });
       if (saveError) throw saveError;
       if (publish) {
-        const websiteTheme = surface === "website" ? draft : settings.website_published;
-        const portalTheme = surface === "portal" ? draft : settings.portal_published;
+        const { data: currentPublicThemes, error: currentThemesError } = await db.from("resa_public_visual_themes")
+          .select("website_theme,portal_theme").eq("school_id", schoolId).maybeSingle();
+        if (currentThemesError) throw currentThemesError;
+        const websiteTheme = surface === "website" ? draft : (currentPublicThemes?.website_theme ?? {});
+        const portalTheme = surface === "portal" ? draft : (currentPublicThemes?.portal_theme ?? {});
         const { error: publicThemeError } = await db.from("resa_public_visual_themes").upsert({
           school_id: schoolId,
           website_theme: websiteTheme,
@@ -140,7 +143,9 @@ export default function ResaVisualDesignStudio({ schoolId, userId }: { schoolId:
           updated_at: new Date().toISOString(),
         }, { onConflict: "school_id" });
         if (publicThemeError) throw publicThemeError;
-        setSettings(previous => ({ ...previous, website_published: websiteTheme, portal_published: portalTheme }));
+        setSettings(previous => surface === "website"
+          ? { ...previous, website_published: { ...draft } }
+          : { ...previous, portal_published: { ...draft } });
         setNotice(`${surface === "website" ? "Website" : "Portal"} theme published. The published appearance remains active even if the builder is later disabled.`);
       } else {
         setNotice("Visual design settings saved as a draft. The live appearance has not changed.");
