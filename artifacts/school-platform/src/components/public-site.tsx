@@ -23,6 +23,7 @@ const primaryPages = [
   { href: "/about", label: "About" },
   { href: "/academics", label: "Academics" },
   { href: "/admissions", label: "Admissions" },
+  { href: "/ask-resa", label: "Ask RESA" },
   { href: "/contact", label: "Contact" },
   { href: "/maps", label: "Maps & Directions" },
 ];
