@@ -12,3 +12,23 @@ Deno.test("Ask RESA explains its available local capabilities", () => {
   assertEquals(answer.includes("verified school FAQs"), true);
   assertEquals(answer.includes("cannot access private student records"), true);
 });
+
+
+Deno.test("Ask RESA guides parents to published results without exposing private records", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How do I check my child's result?" }]);
+  assertEquals(answer.includes("Parent Dashboard"), true);
+  assertEquals(answer.includes("published"), true);
+  assertEquals(answer.includes("another learner's account"), true);
+});
+
+Deno.test("Ask RESA explains assigned-class attendance workflow", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How do I record class attendance?" }]);
+  assertEquals(answer.includes("Form Teacher & Attendance"), true);
+  assertEquals(answer.includes("active assignments"), true);
+});
+
+Deno.test("Ask RESA explains RESA Drive safe upload visibility", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How do I upload a photo to RESA Drive?" }]);
+  assertEquals(answer.includes("Administrators only"), true);
+  assertEquals(answer.includes("Preview or Download"), true);
+});
