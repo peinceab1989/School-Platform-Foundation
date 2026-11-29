@@ -29,5 +29,22 @@ Deno.test("Engine Room governance lookup fails closed when unavailable or malfor
   assertEquals(hasVerifiedAiGovernanceControl(null), false);
   assertEquals(hasVerifiedAiGovernanceControl({ is_enabled: true }, true), false);
   assertEquals(hasVerifiedAiGovernanceControl({ settings: {} }), false);
-  assertEquals(hasVerifiedAiGovernanceControl({ is_enabled: true, settings: {} }), true);
+  assertEquals(hasVerifiedAiGovernanceControl({ is_enabled: true, settings: {} }), false);
+  assertEquals(hasVerifiedAiGovernanceControl({
+    is_enabled: true,
+    settings: { ai_governance: { assistant_enabled: true } },
+  }), false);
+  assertEquals(hasVerifiedAiGovernanceControl({
+    is_enabled: true,
+    settings: {
+      ai_governance: {
+        assistant_enabled: true,
+        external_provider_enabled: false,
+        allowed_roles: ["visitor"],
+        capabilities: ["answer_questions"],
+        action_execution_enabled: false,
+        require_human_approval: ["send_messages"],
+      },
+    },
+  }), true);
 });
