@@ -57,6 +57,7 @@ const groups = [
     ["Admissions & Applications", "/admissions-management", FileText],
     ["External CBT Candidates", "/external-cbt-management", ClipboardList],
     ["Publication Centre", "/publication-centre", ShieldCheck],
+    ["Website & Page Builder", "/website-manager", Palette],
     ["Visual Design Studio", "/visual-design-studio", Palette],
     ["CCTV & Monitoring", "/school-cctv", Video],
     ["School Settings", "/school-settings", Settings],
