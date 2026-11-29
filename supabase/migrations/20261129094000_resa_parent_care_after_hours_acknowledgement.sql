@@ -166,6 +166,10 @@ declare
   v_ai_enabled boolean := false;
   v_ai_assistant_enabled boolean := false;
   v_ai_capabilities jsonb := '[]'::jsonb;
+  v_chat_enabled boolean := false;
+  v_customer_care_enabled boolean := false;
+  v_channel_allowed boolean := false;
+  v_channel_policy jsonb := '{}'::jsonb;
   v_availability_enabled boolean := false;
   v_availability_days integer[] := array[1,2,3,4,5];
   v_availability_start time := time '08:00';
@@ -198,6 +202,20 @@ begin
   if not coalesce(v_ai_enabled, false)
      or not coalesce(v_ai_assistant_enabled, false)
      or not coalesce(v_ai_capabilities @> '["parent_customer_care"]'::jsonb, false) then
+    return new;
+  end if;
+
+  select coalesce(cs.chat_enabled, false),
+         coalesce(cs.customer_care_enabled, false),
+         coalesce(cs.channel_policy, '{}'::jsonb)
+    into v_chat_enabled, v_customer_care_enabled, v_channel_policy
+  from public.resa_chat_settings cs
+  where cs.school_id = new.school_id;
+
+  v_channel_allowed := coalesce(v_channel_policy ->> 'customer_care', 'true') = 'true';
+  if not coalesce(v_chat_enabled, false)
+     or not coalesce(v_customer_care_enabled, false)
+     or not coalesce(v_channel_allowed, false) then
     return new;
   end if;
 
@@ -252,6 +270,9 @@ begin
   where s.school_id = new.school_id;
 
   if coalesce(v_availability_enabled, false) then
+    if not exists (select 1 from pg_catalog.pg_timezone_names tz where tz.name = v_timezone) then
+      v_timezone := 'Africa/Lagos';
+    end if;
     v_local_now := now() at time zone v_timezone;
     v_local_day := extract(isodow from v_local_now)::integer;
     v_after_hours := not (v_local_day = any(coalesce(v_availability_days, array[]::integer[])))
