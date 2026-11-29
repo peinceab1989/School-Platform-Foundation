@@ -115,7 +115,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
   const visibleItems = useMemo(() => items.filter(item => {
     const matchesType = filter === "all" || item.content_type === filter;
     const query = search.trim().toLowerCase();
-    const matchesSearch = !query || [item.title, item.slug, item.summary ?? ""].join(" ").toLowerCase().includes(query);
+    const matchesSearch = !query || [item.title, item.slug, item.summary ?? "", item.body ?? "", item.seo_title ?? "", item.seo_description ?? ""].join(" ").toLowerCase().includes(query);
     return matchesType && matchesSearch;
   }), [items, filter, search]);
 
@@ -400,7 +400,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
             <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Refresh</button>
           </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_180px]">
-            <input aria-label="Search website content" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search title, slug or summary" className={field}/>
+            <input aria-label="Search website content" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search titles, page text, topics, slugs or SEO details" className={field}/>
             <select aria-label="Filter content type" value={filter} onChange={e => setFilter(e.target.value as typeof filter)} className={field}><option value="all">All content types</option>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
           </div>
           <div className="mt-4 space-y-3">
@@ -440,7 +440,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
           </section>}
         </article>
 
-        <article className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <article id="website-content-editor" className="h-fit scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3"><span className="rounded-xl bg-emerald-50 p-3 text-emerald-900"><Pencil size={20}/></span><div><h2 className="text-xl font-extrabold">{editingId ? "Edit content" : "Create content"}</h2><p className="text-sm text-slate-600">All fields can be updated later.</p></div></div>
           <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); void save(false); }}>
             <label className={label}>Content type<select value={draft.content_type} onChange={e => update("content_type", e.target.value as ContentType)} className={field}>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label} — {t.help}</option>)}</select></label>
