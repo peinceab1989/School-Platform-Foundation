@@ -114,7 +114,12 @@ Deno.serve(async (req: Request) => {
       .eq("id", conversationId).eq("school_id", SCHOOL_ID)
       .eq("conversation_type", "admin_support").maybeSingle();
     if (conversationError) throw conversationError;
-    if (!conversation || ![conversation.participant_one, conversation.participant_two].includes(user.id)) {
+    const allowedDuties = ["general", "fees", "admissions", "cbt", "results", "attendance", "technical"];
+    if (
+      !conversation ||
+      !allowedDuties.includes(String(conversation.customer_care_duty || "")) ||
+      ![conversation.participant_one, conversation.participant_two].includes(user.id)
+    ) {
       return reply(404, { error: "This parent Customer Care conversation is not available to your account." }, origin);
     }
 
@@ -140,6 +145,9 @@ Deno.serve(async (req: Request) => {
     }
     if (message.attachment_path || typeof message.body !== "string" || !message.body.trim()) {
       return reply(200, { status: "skipped", reason: "text_only" }, origin);
+    }
+    if (message.body.length > 4000) {
+      return reply(200, { status: "skipped", reason: "message_too_long" }, origin);
     }
     if (Date.now() - new Date(message.created_at).getTime() > 5 * 60 * 1000) {
       return reply(200, { status: "skipped", reason: "message_too_old" }, origin);
