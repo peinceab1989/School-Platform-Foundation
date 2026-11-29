@@ -79,6 +79,7 @@ const ResaChatPage = lazy(() => import('@/pages/resa-chat'));
 const PublicationCentre = lazy(() => import('@/pages/publication-centre'));
 const WebsiteManagerPage = lazy(() => import('@/pages/website-manager'));
 const ResaVisualDesignStudio = lazy(() => import('@/pages/resa-visual-design-studio'));
+const ResaPortalLayoutStudio = lazy(() => import('@/pages/resa-portal-layout-studio'));
 const ManagedPublicPage = lazy(() => import('@/pages/managed-public-page'));
 const IdentitySecurityPage = lazy(() => import('@/pages/identity-security'));
 const TestDataSetupPage = lazy(() => import('@/pages/test-data-setup'));
@@ -188,6 +189,7 @@ const ADMIN_SCHOOL_PATHS = [
   '/drive',
   '/resa-drive',
   '/publication-centre',
+  '/portal-layout-studio',
   '/staff-attendance',
   '/biometric-attendance',
   '/smart-access-management',
@@ -3046,10 +3048,11 @@ function FoundationPage() {
     accessCheckState === 'success' &&
     adminMembership &&
     !membershipsLoading &&
-    (currentPath === '/website-manager' || currentPath === '/visual-design-studio') &&
+    (currentPath === '/website-manager' || currentPath === '/visual-design-studio' || currentPath === '/portal-layout-studio') &&
     session
   ) {
     if (currentPath === '/visual-design-studio') return withAdminShell(<ResaVisualDesignStudio schoolId={adminMembership.schoolId} userId={session.user.id} />);
+    if (currentPath === '/portal-layout-studio') return withAdminShell(<ResaPortalLayoutStudio schoolId={adminMembership.schoolId} userId={session.user.id} />);
     return withAdminShell(<WebsiteManagerPage schoolId={adminMembership.schoolId} userId={session.user.id} />);
   }
 
