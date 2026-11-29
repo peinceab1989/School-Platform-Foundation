@@ -181,6 +181,9 @@ declare
   v_conversation public.resa_chat_conversations%rowtype;
   v_admin_user_id uuid;
   v_is_active_parent boolean := false;
+  v_ai_enabled boolean := false;
+  v_ai_assistant_enabled boolean := false;
+  v_ai_capabilities jsonb := '[]'::jsonb;
 begin
   select c.* into v_conversation
   from public.resa_chat_conversations c
@@ -190,6 +193,19 @@ begin
     and c.customer_care_duty = 'attendance';
 
   if not found then
+    return new;
+  end if;
+
+  select coalesce(nmc.is_enabled, false),
+         coalesce((nmc.settings #>> '{ai_governance,assistant_enabled}')::boolean, true),
+         coalesce(nmc.settings #> '{ai_governance,capabilities}', '[]'::jsonb)
+    into v_ai_enabled, v_ai_assistant_enabled, v_ai_capabilities
+  from public.nexus_module_controls nmc
+  where nmc.module_key = 'resa_ai_platform';
+
+  if not coalesce(v_ai_enabled, false)
+     or not coalesce(v_ai_assistant_enabled, false)
+     or not coalesce(v_ai_capabilities @> '["parent_customer_care"]'::jsonb, false) then
     return new;
   end if;
 
