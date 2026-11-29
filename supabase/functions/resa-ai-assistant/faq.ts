@@ -1,6 +1,10 @@
 export type ResaChatMessage = { role: "user" | "assistant"; content: string };
+export type PublicSchoolKnowledge = {
+  name?: string; motto?: string; address?: string; phone?: string;
+  email?: string; whatsappPhone?: string; admissionsPhone?: string; academicSession?: string;
+};
 
-export function localFaqAnswer(messages: ResaChatMessage[]): string {
+export function localFaqAnswer(messages: ResaChatMessage[], school: PublicSchoolKnowledge = {}): string {
   const question = messages.filter((message) => message.role === "user").at(-1)?.content
     .toLowerCase().replace(/\s+/g, " ").trim() ?? "";
 
@@ -15,6 +19,15 @@ export function localFaqAnswer(messages: ResaChatMessage[]): string {
   }
   if (/(pay|payment|paystack|receipt|transaction)/.test(question)) {
     return "Use only the payment option shown inside the official RESA website or portal. Keep your provider reference and receipt. A payment is treated as successful only after the server verifies it; a screenshot or enquiry is not proof of payment. If a verified payment is not reflected, contact the school Finance Office with the transaction reference—never share your card PIN, password or one-time code.";
+  }
+  if (/(id card|identity card|student card|passport photo|print.*card)/.test(question)) {
+    return "An administrator can open Student ID Cards, find the correct learner, verify the name, admission number and class, upload or confirm the approved photograph, preview the card and then print it. Students can view their own card from My ID Card after approval. Open the portal: /portal-options.";
+  }
+  if (/(create|publish|set up|prepare).*(cbt|online exam|examination)|cbt.*(teacher|create|publish)/.test(question)) {
+    return "An authorised teacher or administrator should open Examinations, create the exam with the correct subject, instructions, duration and availability window, add and review questions and marks, select the intended class and session, and publish only after checking. Students use Student CBT to take an exam published for their class. Open the portal: /portal-options.";
+  }
+  if (/(assignment|homework|classwork|practical task|submit.*work)/.test(question)) {
+    return "Teachers can create and publish assignments or practical tasks from the Teacher Dashboard for classes and subjects assigned to them. Students open Student Assignments, read the instructions, attach the requested work or evidence and submit. Teachers then review submissions and provide feedback. Practical evidence is visible only to the submitting student, assigned teacher and authorised school administrators. Open the portal: /portal-options.";
   }
   if (/(check|view|see|download).*(result|report card)|result.*(parent|student|check|view)/.test(question)) {
     return "To view a released result, sign in with the correct student or linked parent account. Students can open My Results; parents can open the Parent Dashboard and select the linked learner. Results appear only after the school has published them. If a result is missing, contact the school office rather than using another learner's account. Open the portal sign-in page: /portal-options.";
@@ -40,8 +53,17 @@ export function localFaqAnswer(messages: ResaChatMessage[]): string {
   if (/(calendar|holiday|resumption|resume|school day|opening date|closing date|timetable)/.test(question)) {
     return "RESA's school calendar and timetable are controlled by the school administration. Please check the latest notice on the official website or your signed-in dashboard. I cannot confirm an unannounced holiday, resumption date or timetable change.";
   }
-  if (/(contact|address|location|where.*school|phone|email|customer care|customer-care)/.test(question)) {
-    return "You are speaking with the RESA information assistant for Rhema Exploits Science Academy International in Benin City, Nigeria. For a current phone number, exact street address or an official response, use the Contact or Ask RESA section on the official school website so you receive verified details.";
+  if (/(contact|address|location|where.*school|phone|email|customer care|customer-care|whatsapp)/.test(question)) {
+    const details = [
+      school.address ? "Address: " + school.address : "",
+      school.phone ? "Main phone: " + school.phone : "",
+      school.admissionsPhone ? "Admissions: " + school.admissionsPhone : "",
+      school.whatsappPhone ? "WhatsApp: " + school.whatsappPhone : "",
+      school.email ? "Email: " + school.email : "",
+    ].filter(Boolean);
+    return "RESA is " + (school.name || "Rhema Exploits Science Academy International") + " in Benin City, Nigeria. " +
+      (details.length ? details.join(" | ") : "Please use the official Contact page for verified contact details.") +
+      " Do not send passwords, one-time codes, card PINs or private student records in chat.";
   }
   if (/(result|exam|examination|cbt|score|attendance|assignment|student record|my child)/.test(question)) {
     return "For results, CBT, attendance, assignments or any individual learner record, please sign in to the appropriate RESA account. This public help service cannot access or disclose private student records. If something looks incorrect, contact an authorised school administrator.";
@@ -50,13 +72,17 @@ export function localFaqAnswer(messages: ResaChatMessage[]): string {
     return "For staff appointments, administrator access or official school decisions, please contact the school administration through the official RESA website. This assistant cannot confirm appointments, grant access or change account permissions.";
   }
   if (/(what is resa|what does resa stand for|about resa|about the school|tell me about (the )?school|who are you)/.test(question)) {
-    return "RESA stands for Rhema Exploits Science Academy International, a school in Benin City, Nigeria. Its motto is “Passion • Skills • Excellent Spirit”. The school’s identity brings together academic learning, science, practical skills and the development of an excellent spirit. I can help with public school information, admissions guidance, payment safety and portal navigation.";
+    const facts = [school.motto ? "Motto: " + school.motto : "", school.academicSession ? "Configured academic session: " + school.academicSession : ""].filter(Boolean);
+    return "RESA is " + (school.name || "Rhema Exploits Science Academy International") + ", a school in Benin City, Nigeria. " +
+      (facts.length ? facts.join(". ") + ". " : "Its motto is “Passion • Skills • Excellent Spirit”. ") +
+      "The school’s identity brings together academic learning, science, practical skills and the development of an excellent spirit. I can explain the school's website, portal features, admissions process and school procedures using approved information.";
   }
   if (/(what can you do|how can you help|your capabilities|your abilities|what are your features)/.test(question)) {
     return "I am Ask RESA, the public and school-facing assistant. In local mode I can answer verified school FAQs, explain admissions and payment-safety steps, guide portal navigation, and direct visitors to the school team. The RESA AI platform is being expanded for lesson support, task planning and administrator content drafts under JETAB TECH Engine Room controls. I cannot access private student records or perform school transactions in this local mode.";
   }
-  if (/(motto|mission|name of the school|school name)/.test(question)) {
-    return "The school is Rhema Exploits Science Academy International (RESA). Its motto is “Passion • Skills • Excellent Spirit”.";
+  if (/(motto|mission|name of the school|school name|academic session|school year)/.test(question)) {
+    const facts = [school.name || "Rhema Exploits Science Academy International", school.motto ? "Motto: " + school.motto : "Motto: Passion • Skills • Excellent Spirit", school.academicSession ? "Configured academic session: " + school.academicSession : ""].filter(Boolean);
+    return facts.join(". ") + ". Please confirm term dates and school calendar changes through the latest official school notice.";
   }
   return "I can provide basic RESA website, admissions, payment-safety and portal-navigation guidance, but the free local help service is not connected to a live AI provider right now. For a question outside those topics, please use Ask RESA to contact the school team or speak with an authorised administrator. I will not guess fees, dates, policies or private account information.";
 }
