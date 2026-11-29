@@ -34,3 +34,50 @@ verify_jwt = true
 
 [functions.resa-parent-care-assistant]
 verify_jwt = true
+
+# Explicit verification contract for every deployed RESA Edge Function.
+# Keep these values aligned with the live Supabase function configuration.
+[functions.resa-activate-account]
+verify_jwt = true
+
+[functions.resa-admin-reset-student-password]
+verify_jwt = true
+
+[functions.resa-clean-test-data]
+verify_jwt = true
+
+[functions.resa-create-internal-login]
+verify_jwt = true
+
+[functions.resa-create-student-login]
+verify_jwt = true
+
+[functions.resa-invite-parent]
+verify_jwt = true
+
+[functions.resa-invite-staff]
+verify_jwt = true
+
+[functions.resa-link-staff-login]
+verify_jwt = true
+
+[functions.resa-manage-staff-invitation]
+verify_jwt = true
+
+[functions.resa-seed-test-data]
+verify_jwt = true
+
+[functions.resa-student-cbt]
+verify_jwt = true
+
+[functions.resa-paystack-checkout]
+verify_jwt = true
+
+[functions.resa-paystack-webhook]
+verify_jwt = false
+
+[functions.resa-push-dispatch]
+verify_jwt = false
+
+[functions.resa-ai-practice]
+verify_jwt = false

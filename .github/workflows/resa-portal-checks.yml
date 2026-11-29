@@ -57,20 +57,33 @@ jobs:
         with:
           deno-version: v2.9.8
 
-      - name: Typecheck RESA Edge Functions
+      - name: Typecheck all deployed RESA Edge Functions
         run: >-
           deno check --node-modules-dir=auto
           supabase/functions/resa-activate-account/index.ts
-          supabase/functions/resa-external-candidate-register/index.ts
-          supabase/functions/resa-external-cbt/index.ts
+          supabase/functions/resa-admin-reset-student-password/index.ts
           supabase/functions/resa-admission-application-submit/index.ts
           supabase/functions/resa-admission-paystack-checkout/index.ts
-          supabase/functions/resa-proprietor-payment-settings/index.ts
-          supabase/functions/resa-push-dispatch/index.ts
-          supabase/functions/resa-ai-practice/index.ts
           supabase/functions/resa-ai-assistant/index.ts
+          supabase/functions/resa-ai-practice/index.ts
+          supabase/functions/resa-clean-test-data/index.ts
+          supabase/functions/resa-create-internal-login/index.ts
+          supabase/functions/resa-create-student-login/index.ts
+          supabase/functions/resa-external-candidate-register/index.ts
+          supabase/functions/resa-external-cbt/index.ts
+          supabase/functions/resa-invite-parent/index.ts
+          supabase/functions/resa-invite-staff/index.ts
+          supabase/functions/resa-link-staff-login/index.ts
+          supabase/functions/resa-login-by-id/index.ts
+          supabase/functions/resa-manage-staff-invitation/index.ts
           supabase/functions/resa-parent-care-assistant/index.ts
+          supabase/functions/resa-proprietor-payment-settings/index.ts
           supabase/functions/resa-public-customer-care/index.ts
+          supabase/functions/resa-push-dispatch/index.ts
+          supabase/functions/resa-seed-test-data/index.ts
+          supabase/functions/resa-student-cbt/index.ts
+          supabase/functions/resa-paystack-checkout/index.ts
+          supabase/functions/resa-paystack-webhook/index.ts
 
       - name: Test RESA AI assistant request validation and governance
         run: >-
