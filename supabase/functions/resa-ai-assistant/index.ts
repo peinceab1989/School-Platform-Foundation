@@ -154,8 +154,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq", governed: true }, 200, origin);
     }
     const governance: AiGovernance = normaliseAiGovernance(aiControl.settings);
-    if (!aiControl.is_enabled || !governance.assistant_enabled || !roleCanUseAi(governance, memberRole)) {
-      return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq", governed: true, capability_state: "restricted" }, 200, origin);
+    if (!aiControl.is_enabled || !governance.assistant_enabled) {
+      return jsonResponse({ error: "The RESA assistant is currently disabled by the JETAB TECH Engine Room." , governed: true, capability_state: "disabled" }, 503, origin);
+    }
+    if (!roleCanUseAi(governance, memberRole)) {
+      return jsonResponse({ error: "This account or visitor role is not currently permitted to use the RESA assistant." , governed: true, capability_state: "restricted" }, 403, origin);
+    }
+    if (!governance.capabilities.includes("answer_questions")) {
+      return jsonResponse({ error: "Question-answering is currently disabled by the JETAB TECH Engine Room." , governed: true, capability_state: "restricted" }, 403, origin);
     }
     const externalProviderAllowed = governance.external_provider_enabled &&
       shouldUseExternalAiProvider(OPENAI_API_KEY, EXTERNAL_AI_PROVIDER_ENABLED);
