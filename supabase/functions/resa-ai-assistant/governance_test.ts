@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { canExecuteActions, normaliseAiGovernance, roleCanUseAi } from "./governance.ts";
+import { canExecuteActions, hasVerifiedAiGovernanceControl, normaliseAiGovernance, roleCanUseAi } from "./governance.ts";
 
 Deno.test("governance defaults to advisory-only and provider-off", () => {
   const policy = normaliseAiGovernance(null);
@@ -23,4 +23,11 @@ Deno.test("provider and action execution require explicit booleans", () => {
   });
   assertEquals(policy.external_provider_enabled, false);
   assertEquals(canExecuteActions(policy), false);
+});
+
+Deno.test("Engine Room governance lookup fails closed when unavailable or malformed", () => {
+  assertEquals(hasVerifiedAiGovernanceControl(null), false);
+  assertEquals(hasVerifiedAiGovernanceControl({ is_enabled: true }, true), false);
+  assertEquals(hasVerifiedAiGovernanceControl({ settings: {} }), false);
+  assertEquals(hasVerifiedAiGovernanceControl({ is_enabled: true, settings: {} }), true);
 });
