@@ -268,7 +268,7 @@ export default function ResaAssistantWidget() {
   }, []);
 
   function startVoiceRecognition() {
-    if (!voiceSessionActiveRef.current || voiceMutedRef.current || voiceProcessingRef.current) return;
+    if (!voiceSessionActiveRef.current || voiceMutedRef.current || voiceProcessingRef.current || recognitionRef.current) return;
     const speechWindow = window as any;
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
@@ -288,6 +288,7 @@ export default function ResaAssistantWidget() {
           .join(" ").trim().slice(0, 1200);
         if (!transcript) return;
         setQuestion(transcript); voiceProcessingRef.current = true; setVoiceState("thinking");
+        try { recognitionRef.current?.stop(); } catch { /* Recognition may already be closing. */ }
         void ask(transcript, true);
       };
       recognition.onerror = (event: any) => {
@@ -338,15 +339,24 @@ export default function ResaAssistantWidget() {
   function interruptVoice() {
     try { window.speechSynthesis?.cancel(); } catch { /* Speech may be unavailable. */ }
     voiceProcessingRef.current = false;
+    if (voiceSessionActiveRef.current && !voiceMutedRef.current) startVoiceRecognition();
   }
 
   function speakAnswer(value: string, resumeVoice = false) {
-    if (!("speechSynthesis" in window)) { setVoiceError("Spoken responses are not supported by this browser. Continue with the transcript."); setVoiceState("error"); return; }
+    if (!("speechSynthesis" in window)) {
+      setVoiceError("Spoken responses are not supported by this browser. Continue with the transcript.");
+      setVoiceState("error");
+      if (resumeVoice && voiceSessionActiveRef.current && !voiceMutedRef.current) startVoiceRecognition();
+      return;
+    }
     const plainText = value.replace(/#{1,6}\s*/g, "")
       .replace(/\*{1,3}([^*]+)\*{1,3}/g, "$1")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/<[^>]*>/g, " ").replace(/[_>#]/g, " ").replace(/\s+/g, " ").trim();
-    if (!plainText) return;
+    if (!plainText) {
+      if (resumeVoice && voiceSessionActiveRef.current && !voiceMutedRef.current) startVoiceRecognition();
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(plainText.slice(0, 5000));
     utterance.lang = "en-NG"; utterance.rate = 0.96; utterance.pitch = 1;
