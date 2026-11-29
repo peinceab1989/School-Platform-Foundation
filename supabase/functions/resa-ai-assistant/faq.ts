@@ -11,7 +11,7 @@ export function localFaqAnswer(messages: ResaChatMessage[], school: PublicSchool
   if (/^(hi|hello|good morning|good afternoon|good evening|greetings)\b/.test(question)) {
     return "Hello! Welcome to Rhema Exploits Science Academy International (RESA). I can help with general school information and portal guidance. What would you like to know?";
   }
-  if (/(admission|apply|application|admission form|form number|enrol|enroll)/.test(question)) {
+  if (/(admission|apply|application|admission form|form number)/.test(question) && !/(phone|contact|address|email|whatsapp)/.test(question)) {
     return "For admission, open the Admissions section on the official RESA website and follow the current application instructions. A form number is issued only after the admission-form payment has been successfully verified; an enquiry alone does not issue a form number. Please use the fee and availability displayed by the official school checkout or confirm them with the school office. Do not send bank details, card information or passwords in chat.";
   }
   if (/(fee|fees|tuition|school fee|how much|price|cost)/.test(question)) {
