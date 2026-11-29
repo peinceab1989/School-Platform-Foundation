@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateMessages } from "./validation.ts";
+import { createRateLimitFingerprint } from "./rate-limit.ts";
 import { localFaqAnswer, shouldUseExternalAiProvider, type PublicSchoolKnowledge } from "./faq.ts";
 import { hasVerifiedAiGovernanceControl, normaliseAiGovernance, roleCanUseAi, type AiGovernance } from "./governance.ts";
 
@@ -132,7 +133,6 @@ Deno.serve(async (req: Request) => {
     });
     const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
     const userAgent = req.headers.get("user-agent") ?? "unknown";
-    const { createRateLimitFingerprint } = await import("./rate-limit.ts");
     const fingerprint = await createRateLimitFingerprint(userId, ip, userAgent);
     const { data: allowed, error: rateLimitError } = await controlClient.rpc("resa_public_ask_consume_rate_limit", {
       p_fingerprint_hash: fingerprint,
