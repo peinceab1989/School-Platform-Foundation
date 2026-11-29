@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, FilePlus2, Globe2, History, ImagePlus, Newspaper, Penci
 import { Link } from "wouter";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import ResaPageLayoutBuilder, { normaliseResaPageSections, validateResaPageSections, type ResaPageSection } from "@/components/resa-page-layout-builder";
+import ResaAiBeautAssistant, { type ResaBeautDraft } from "@/components/resa-ai-beaut-assistant";
 
 type ContentType = "news" | "announcement" | "event" | "admissions" | "gallery" | "page";
 type WebsiteContent = {
@@ -215,6 +216,14 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     } catch (e) {
       setError(e instanceof Error ? e.message : "Video upload failed. Check your administrator access and try again.");
     } finally { setUploadingVideo(false); }
+  }
+
+  function applyBeautDraft(generated: ResaBeautDraft) {
+    setEditingId(null);
+    setAutoSlug(false);
+    setDraft(previous => ({ ...previous, content_type: "page", title: generated.title, slug: generated.slug, summary: generated.summary, body: generated.body, layout_blocks: generated.sections }));
+    setNotice("RESA AI Beaut prepared a new page draft. Review it and save it before publishing.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function save(publish: boolean) {
@@ -440,6 +449,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
             {draft.content_type === "page" && makeSlug(draft.slug) === "home" && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">This is the RESA homepage. When this page has visual sections and is published, it replaces the standard homepage. Unpublishing it restores the standard homepage.</p>}
             <label className={label}>Short summary<textarea value={draft.summary} onChange={e => update("summary", e.target.value)} maxLength={500} rows={3} placeholder="A short introduction displayed with the item" className={field}/></label>
             <label className={label}>Main content<textarea value={draft.body} onChange={e => update("body", e.target.value)} maxLength={12000} rows={7} placeholder="Write the full public information here. Use plain text; do not paste HTML or scripts." className={field}/></label>
+            {draft.content_type === "page" && websiteBuilderEnabled && <ResaAiBeautAssistant onBuild={applyBeautDraft} />}
             {draft.content_type === "page" && websiteBuilderEnabled && <ResaPageLayoutBuilder value={draft.layout_blocks} onChange={sections => update("layout_blocks", sections)} onUploadImage={uploadSectionImage} uploadingImage={uploadingImage} />}
             {draft.content_type === "page" && !websiteBuilderEnabled && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Visual page builder is switched off.</strong><p className="mt-1 text-xs leading-5">You can continue editing the classic text fields. To add or rearrange visual page sections, enable Master Visual Builder and Website Builder in Visual Design Studio.</p><Link href="/visual-design-studio" className="mt-2 inline-flex font-bold underline">Open Visual Design Studio</Link></div>}
             {draft.content_type === "page" && <p className="rounded-lg bg-sky-50 p-3 text-xs leading-5 text-sky-900">When you add visual sections, the public page uses those sections instead of the plain-text body. Leave the builder empty to keep the classic title, summary and text layout.</p>}
