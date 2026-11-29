@@ -31,6 +31,12 @@ export function localFaqAnswer(messages: ResaChatMessage[]): string {
   if (/(teacher|staff|appointment|admin|administrator|principal|proprietor)/.test(question)) {
     return "For staff appointments, administrator access or official school decisions, please contact the school administration through the official RESA website. This assistant cannot confirm appointments, grant access or change account permissions.";
   }
+  if (/(what is resa|what does resa stand for|about resa|about the school|tell me about (the )?school|who are you)/.test(question)) {
+    return "RESA stands for Rhema Exploits Science Academy International, a school in Benin City, Nigeria. Its motto is “Passion • Skills • Excellent Spirit”. The school’s identity brings together academic learning, science, practical skills and the development of an excellent spirit. I can help with public school information, admissions guidance, payment safety and portal navigation.";
+  }
+  if (/(what can you do|how can you help|your capabilities|your abilities|what are your features)/.test(question)) {
+    return "I am Ask RESA, the public and school-facing assistant. In local mode I can answer verified school FAQs, explain admissions and payment-safety steps, guide portal navigation, and direct visitors to the school team. The RESA AI platform is being expanded for lesson support, task planning and administrator content drafts under JETAB TECH Engine Room controls. I cannot access private student records or perform school transactions in this local mode.";
+  }
   if (/(motto|mission|name of the school|school name)/.test(question)) {
     return "The school is Rhema Exploits Science Academy International (RESA). Its motto is “Passion • Skills • Excellent Spirit”.";
   }

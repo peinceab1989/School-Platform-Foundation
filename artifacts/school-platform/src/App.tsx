@@ -1457,6 +1457,46 @@ function NexusDashboard({
     [loadData],
   );
 
+  const aiModule = modules.find((module) => module.module_key === "resa_ai_platform");
+  const aiGovernanceSettings = (aiModule?.settings?.ai_governance && typeof aiModule.settings.ai_governance === "object"
+    ? aiModule.settings.ai_governance
+    : {}) as Record<string, unknown>;
+  const aiAllowedRoles = Array.isArray(aiGovernanceSettings.allowed_roles)
+    ? aiGovernanceSettings.allowed_roles.filter((role): role is string => typeof role === "string")
+    : ["visitor", "parent", "student", "teacher", "staff", "admin"];
+  const aiCapabilities = Array.isArray(aiGovernanceSettings.capabilities)
+    ? aiGovernanceSettings.capabilities.filter((capability): capability is string => typeof capability === "string")
+    : ["answer_questions", "explain_lessons", "summarise_public_information", "prepare_task_plans", "draft_content", "website_draft_assistance", "practice_drills_support"];
+
+  const saveAiGovernance = useCallback(async (patch: Record<string, unknown>) => {
+    if (!aiModule || ownerCheck !== "owner") return;
+    setBusyModule("resa_ai_platform");
+    setErrorText(null);
+    setStatusText(null);
+    try {
+      const nextSettings = {
+        ...(aiModule.settings ?? {}),
+        ai_governance: { ...aiGovernanceSettings, ...patch },
+      };
+      const client = getSupabaseClient();
+      const { data, error } = await client
+        .from("nexus_module_controls")
+        .update({ settings: nextSettings, updated_at: new Date().toISOString() })
+        .eq("module_key", "resa_ai_platform")
+        .eq("updated_at", aiModule.updated_at)
+        .select("module_key")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("The AI policy changed in another session. Refresh the Engine Room and try again.");
+      setStatusText("RESA AI governance settings saved. The Edge Function enforces these settings on new requests.");
+      await loadData();
+    } catch (error) {
+      setErrorText(error instanceof Error ? error.message : "The AI governance setting could not be saved.");
+    } finally {
+      setBusyModule(null);
+    }
+  }, [aiModule, aiGovernanceSettings, ownerCheck, loadData]);
+
   const moduleCategories = Array.from(new Set(
     modules.map((module) => String(module.settings?.category || "General")),
   )).sort((a, b) => a.localeCompare(b));
@@ -1676,6 +1716,76 @@ function NexusDashboard({
                   </strong>
                 </div>
               </div>
+            </section>
+
+            <section style={panelStyle}>
+              <h2 style={{ marginTop: 0 }}>RESA AI and Ask RESA governance</h2>
+              <p style={{ color: "#536456", lineHeight: 1.6 }}>
+                These controls are stored in the JETAB Engine Room and checked by the server-side Ask RESA function. The same governed intelligence layer serves the public assistant and authenticated school users.
+              </p>
+              {!aiModule ? (
+                <p role="alert">The RESA AI governance registry entry is missing. AI remains fail-closed until the registry is restored.</p>
+              ) : (
+                <div style={{ display: "grid", gap: 14 }}>
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <input type="checkbox" checked={aiGovernanceSettings.assistant_enabled !== false} disabled={busyModule !== null || !aiModule.is_enabled} onChange={(event) => void saveAiGovernance({ assistant_enabled: event.target.checked })} />
+                    <span><strong>Master assistant switch</strong><span style={{ display: "block", fontSize: 12, color: "#536456" }}>Allow Ask RESA and RESA AI requests. The module-level switch above remains the emergency master stop.</span></span>
+                  </label>
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <input type="checkbox" checked={aiGovernanceSettings.external_provider_enabled === true} disabled={busyModule !== null || aiGovernanceSettings.assistant_enabled === false || !aiModule.is_enabled} onChange={(event) => {
+                      const enabled = event.target.checked;
+                      if (!window.confirm(enabled
+                        ? "Allow external AI-provider requests when the server provider key and environment opt-in are also configured? This may incur provider charges outside RESA. Continue only if the provider cost has been approved."
+                        : "Disable external AI-provider requests from Ask RESA?")) return;
+                      void saveAiGovernance({ external_provider_enabled: enabled });
+                    }} />
+                    <span><strong>External AI provider permission</strong><span style={{ display: "block", fontSize: 12, color: "#76520b" }}>OFF by default. Turning this on here does not activate a provider by itself: the server environment opt-in and a valid provider key are also required. Provider usage may cost money.</span></span>
+                  </label>
+                  <div>
+                    <strong>Who may use the assistant</strong>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8, marginTop: 8 }}>
+                      {["visitor", "parent", "student", "teacher", "staff", "admin"].map((role) => (
+                        <label key={role} style={{ display: "flex", gap: 8, alignItems: "center", textTransform: "capitalize" }}>
+                          <input type="checkbox" checked={aiAllowedRoles.includes(role)} disabled={busyModule !== null || !aiModule.is_enabled || aiGovernanceSettings.assistant_enabled === false} onChange={(event) => {
+                            const next = event.target.checked ? [...aiAllowedRoles, role] : aiAllowedRoles.filter((item) => item !== role);
+                            if (next.length === 0) { setErrorText("At least one role must remain enabled."); return; }
+                            void saveAiGovernance({ allowed_roles: next });
+                          }} />
+                          {role}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <strong>Permitted AI capabilities</strong>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginTop: 8 }}>
+                      {[
+                        ["answer_questions", "Answer questions"],
+                        ["explain_lessons", "Explain lessons"],
+                        ["summarise_public_information", "Summarise public information"],
+                        ["prepare_task_plans", "Prepare task plans"],
+                        ["draft_content", "Draft content"],
+                        ["website_draft_assistance", "Website draft assistance"],
+                        ["practice_drills_support", "Practice-drill support"],
+                      ].map(([key, label]) => (
+                        <label key={key} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <input type="checkbox" checked={aiCapabilities.includes(key)} disabled={busyModule !== null || !aiModule.is_enabled || aiGovernanceSettings.assistant_enabled === false} onChange={(event) => {
+                            const next = event.target.checked ? [...aiCapabilities, key] : aiCapabilities.filter((item) => item !== key);
+                            if (next.length === 0) { setErrorText("At least one AI capability must remain enabled."); return; }
+                            void saveAiGovernance({ capabilities: next });
+                          }} />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 8, background: "#fff9e8", border: "1px solid #e5c66b", color: "#614b12", fontSize: 13, lineHeight: 1.55 }}>
+                    <strong>Protected operations remain disabled.</strong>
+                    <p style={{ margin: "5px 0 0" }}>Autonomous action execution is OFF. Publishing, sending messages, financial operations, changing permissions, modifying student records, deleting records and changing school settings require separately built server-side tools and human approval. No action executor is connected yet.</p>
+                  </div>
+                  {busyModule === "resa_ai_platform" && <p role="status">Saving AI governance policy…</p>}
+                </div>
+              )}
             </section>
 
             <section style={panelStyle}>
