@@ -13,6 +13,7 @@ import PeopleStatusNotices from '@/components/people-status-notices';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import QrCodeDisplay from '@/components/qr-code-display';
 import ResaTwoSidedIdCard from '@/components/resa-two-sided-id-card';
+import { resaThemeStyle, useResaVisualTheme } from '@/lib/resa-visual-theme';
 
 type TeacherStaff = {
   id: string;
@@ -214,6 +215,7 @@ export default function TeacherDashboard({
   userId,
   onSignOut,
 }: TeacherDashboardProps) {
+  const portalTheme = useResaVisualTheme("portal", schoolId);
   const [staff, setStaff] = useState<TeacherStaff | null>(null);
   const [myAttendance, setMyAttendance] = useState<MyStaffAttendance | null>(null);
   const [attendanceLoading, setAttendanceLoading] = useState(false);
@@ -1112,7 +1114,7 @@ export default function TeacherDashboard({
   }, [printDocument]);
 
   return (
-    <main style={pageStyle}>
+    <main className="resa-portal resa-surface" style={{ ...pageStyle, ...resaThemeStyle(portalTheme) }}>
       <style>{`
         .resa-print-document { display: none; }
         @media print {
