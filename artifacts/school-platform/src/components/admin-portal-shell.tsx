@@ -74,7 +74,7 @@ const pageNames = groups.flatMap(group => group.items).reduce<Record<string,stri
 
 export default function AdminPortalShell({ children, schoolId, schoolName, email, userId, onSignOut }: Props) {
   const [location] = useLocation();
-  const visualTheme = useResaVisualTheme("portal");
+  const visualTheme = useResaVisualTheme("portal", schoolId);
   const [open, setOpen] = useState(false);
   const [administratorName, setAdministratorName] = useState("");
   const activeGroup = groups.find(group => group.items.some(item => item[1] === location))?.label || "MAIN";
