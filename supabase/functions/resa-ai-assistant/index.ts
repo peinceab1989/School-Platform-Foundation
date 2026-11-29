@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
 
       const roles = new Set((memberships ?? []).map((row) => row.role));
       memberRole = ["admin", "teacher", "student", "parent", "staff"].find((role) => roles.has(role)) ?? "visitor";
-      isResaMember = ["admin", "teacher", "student", "parent"].some((role) => roles.has(role));
+      isResaMember = ["admin", "teacher", "student", "parent", "staff"].some((role) => roles.has(role));
       if (!isResaMember) {
         const { data: parentAccounts, error: parentError } = await admin
           .from("parent_portal_accounts")
