@@ -7,7 +7,7 @@ const equal = (a: string, b: string) => {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 };
-async function hmac(secret: string, message: Uint8Array): Promise<string> {
+async function hmac(secret: string, message: Uint8Array<ArrayBuffer>): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", key, message));
 }
