@@ -1,7 +1,7 @@
 # RESA Teacher Record Access Matrix
 
-**Status:** Design proposal for review; not a production migration.  
-**Reviewed:** 15 November 2026  
+**Status:** Historical least-privilege design proposal with production implementation updates recorded 29 November 2026.  
+**Original review:** 15 November 2026  
 **Source:** Read-only inspection of the linked RESA Supabase schema and RLS policies.  
 **Owner decision:** Use least-privilege, assignment-based teacher access.
 
@@ -19,11 +19,11 @@ A teacher membership alone is never sufficient for school-wide student-record ac
 
 ## 2. Current implementation risk
 
-The live `public.can_access_student_record(p_school_id, p_student_id)` function currently treats any active teacher membership in the school as sufficient. It does not check class, subject, form-teacher assignment or record sensitivity.
+The live `public.can_access_student_record(p_school_id, p_student_id)` helper was subsequently narrowed. As of 29 November 2026, its teacher branch requires an active teacher membership, active staff record, active learner, active enrolment, an explicitly current academic session, and a matching class/session row in `teacher_assignments`, `class_form_teachers`, or `class_timetables`.
 
-The helper is referenced by 19 SELECT policies. In addition, the `school_form_submissions` policy separately includes an `admin OR teacher` role branch, so narrowing the helper alone would **not** remove unrestricted teacher access to form submissions.
+The helper is referenced by 25 RLS policies across 24 tables. This is a meaningful improvement over school-wide teacher access, but it does **not** yet implement the complete table-by-table sensitivity matrix below: all three assignment types currently grant the same helper result, so an assigned subject teacher may still reach some sensitive categories through helper-based policies. In particular, the current `school_form_submissions` policy allows administrator, submitter, or an assigned teacher with access to the linked student; child-collection release policies and the release RPC also allow assigned teachers.
 
-No production function or policy was changed during this review.
+The production function was updated by migration `20261129101000_require_current_session_teacher_student_access` (recorded in Supabase as version `20261129101534`). A live read-only role-context check returned true for one current assigned teacher/student pair, true for a linked active parent/child pair, and true for an active administrator/student pair. A negative teacher/unassigned-class sample was not available in the small current DEMO dataset, so the full negative role matrix remains outstanding.
 
 ## 3. Record-by-record target matrix
 
@@ -115,9 +115,9 @@ For each test, record role, school, assignment/session, target student, table, e
 
 ## 8. Explicit non-actions
 
-This file is a design artifact only. No live SQL, RLS policies, grants, data, Auth settings, Edge Functions or hosting settings were changed. Do not merge or deploy a future migration solely because it compiles; the isolated role tests and owner review are mandatory.
+The original 15 November review was a design artifact. Subsequent additive production migrations now implement assignment-scoped, current-session teacher access and hardened parent-link checks. The table-by-table sensitivity matrix and isolated positive/negative role tests are still incomplete.
 
-**Release disposition: NO-GO until the above controls are implemented and evidenced.**
+**Release disposition:** the broad school-wide teacher access issue is mitigated, but the full least-privilege record matrix remains **NO-GO** until the remaining sensitive-category policies are reviewed, isolated role tests pass, and school leadership approves the intended access model.
 
 ## 9. Live assignment readiness snapshot — 15 November 2026
 
@@ -136,3 +136,16 @@ A read-only aggregate query against the live project found:
 This is a readiness observation, not a reason to change records. It means the strict target policy cannot assume that form-teacher assignments are already configured. Before any policy rollout, the school must review and enter its real current-session form-teacher assignments through the approved admin workflow. Until then, the target form-teacher-only record categories should remain administrator-only rather than silently falling back to school-wide teacher access.
 
 The 42 assignment rows are not proof that all seven active teacher accounts have the correct class/subject allocations. Verify the actual assignment roster with school leadership before enabling assignment-based access. Do not create or guess assignments from aggregate counts.
+
+
+## 10. Live implementation and residual-risk update — 29 November 2026
+
+- Current RESA session: `2026/2027`, marked current.
+- Active enrolments in that session: 12.
+- Active teacher memberships: 7.
+- Current-session subject/class assignment rows linked to active staff and active teacher memberships: 43.
+- Current-session form-teacher assignment rows linked to active staff and active teacher memberships: 0.
+- The current-session guard is now explicit in `can_access_student_record`; older sessions do not satisfy the teacher branch.
+- Parent helpers now require the matching active parent portal account, active parent membership, enabled guardian portal flag, active child-access link, and active student. The current live aggregate showed zero active parent accounts missing an active parent membership, zero with guardian portal disabled, and zero without an active child link.
+- The current helper still treats subject assignment, form-teacher assignment and timetable assignment as equivalent for the 25 policies that call it. Do not interpret this as approval for subject teachers to read every pastoral, financial, historical or safeguarding-related category.
+- Before a complete handover, map and split the helper predicates by data category, review the child-collection manual verification path with safeguarding leadership, and run the isolated role matrix in a disposable test environment. Do not invent form-teacher assignments: the current live form-teacher assignment count is zero.
