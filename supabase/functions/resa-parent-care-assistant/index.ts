@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveParentCareReply } from "./faq.ts";
+import { canParentUseAutoReply } from "./governance.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -155,21 +156,7 @@ Deno.serve(async (req: Request) => {
       .select("is_enabled,settings")
       .eq("module_key", "resa_ai_platform").maybeSingle();
     if (controlError) throw controlError;
-    const settings = moduleControl?.settings && typeof moduleControl.settings === "object"
-      ? moduleControl.settings as Record<string, unknown>
-      : {};
-    const governance = settings.ai_governance && typeof settings.ai_governance === "object"
-      ? settings.ai_governance as Record<string, unknown>
-      : {};
-    const roles = Array.isArray(governance.allowed_roles) ? governance.allowed_roles : [];
-    const capabilities = Array.isArray(governance.capabilities) ? governance.capabilities : [];
-    if (
-      moduleControl?.is_enabled !== true ||
-      governance.assistant_enabled !== true ||
-      !roles.includes("parent") ||
-      !capabilities.includes("parent_customer_care") ||
-      governance.parent_customer_care_auto_reply_enabled !== true
-    ) {
+    if (!canParentUseAutoReply(moduleControl)) {
       return reply(200, { status: "disabled" }, origin);
     }
 
