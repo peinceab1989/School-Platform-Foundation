@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateMessages } from "./validation.ts";
 import { localFaqAnswer, shouldUseExternalAiProvider } from "./faq.ts";
-import { normaliseAiGovernance, roleCanUseAi, type AiGovernance } from "./governance.ts";
+import { hasVerifiedAiGovernanceControl, normaliseAiGovernance, roleCanUseAi, type AiGovernance } from "./governance.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
       .select("is_enabled,settings")
       .eq("module_key", "resa_ai_platform")
       .maybeSingle();
-    if (aiControlError || !aiControl) {
+    if (!hasVerifiedAiGovernanceControl(aiControl, Boolean(aiControlError))) {
       console.error("RESA AI governance lookup failed:", aiControlError?.message ?? "Governance registry entry missing");
       return jsonResponse({
         error: "The RESA assistant is temporarily paused because its Engine Room policy could not be verified.",
