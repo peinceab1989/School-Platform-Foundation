@@ -18,7 +18,7 @@ create table if not exists public.resa_parent_care_ai_responses (
   conversation_id uuid not null references public.resa_chat_conversations(id) on delete cascade,
   source_message_id uuid not null unique references public.resa_chat_messages(id) on delete cascade,
   parent_user_id uuid not null references auth.users(id) on delete cascade,
-  responder_admin_id uuid not null references auth.users(id),
+  responder_admin_id uuid references auth.users(id) on delete set null,
   response_message_id uuid references public.resa_chat_messages(id) on delete set null,
   response_topic text not null default 'general',
   status text not null default 'processing'
@@ -32,6 +32,12 @@ create index if not exists resa_parent_care_ai_responses_parent_created_idx
 
 create index if not exists resa_parent_care_ai_responses_conversation_created_idx
   on public.resa_parent_care_ai_responses(conversation_id, created_at desc);
+
+create index if not exists resa_parent_care_ai_responses_responder_admin_idx
+  on public.resa_parent_care_ai_responses(responder_admin_id);
+
+create index if not exists resa_parent_care_ai_responses_response_message_idx
+  on public.resa_parent_care_ai_responses(response_message_id);
 
 alter table public.resa_parent_care_ai_responses enable row level security;
 revoke all on table public.resa_parent_care_ai_responses from public, anon, authenticated;
