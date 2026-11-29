@@ -676,6 +676,7 @@ export function AdmissionsPage() {
   async function refreshPaymentStatus(reference:string){
     setCheckoutError("");
     try{
+      if(!hasSupabaseConfig)throw new Error("Payment verification is temporarily unavailable. Contact RESA Customer Care for assistance.");
       const {data,error}=await getSupabaseClient().functions.invoke("resa-admission-paystack-checkout",{body:{action:"status",reference}});
       if(error)throw error;
       if(data?.verified&&data?.form_number){
@@ -689,20 +690,43 @@ export function AdmissionsPage() {
 
   useEffect(()=>{
     let active=true;
-    getSupabaseClient().functions.invoke("resa-admission-paystack-checkout",{body:{action:"quote"}})
-      .then(({data,error})=>{
-        if(active&&!error&&data?.success)setQuote({
-          form_price:data.form_price??null,
-          currency:data.currency??"NGN",
-          online_checkout_available:Boolean(data.online_checkout_available),
-          payment_methods:Array.isArray(data.payment_methods)?data.payment_methods:[]
-        });
-      })
-      .catch(()=>{});
+    const unavailableQuote={form_price:null,currency:"NGN",online_checkout_available:false,payment_methods:[]};
+    if(!hasSupabaseConfig){
+      setQuote(unavailableQuote);
+      setCheckoutError("Payment options are temporarily unavailable. Contact RESA Customer Care for verified instructions before making any payment.");
+    }else{
+      try{
+        getSupabaseClient().functions.invoke("resa-admission-paystack-checkout",{body:{action:"quote"}})
+          .then(({data,error})=>{
+            if(!active)return;
+            if(error||!data?.success){
+              setQuote({...unavailableQuote,form_price:data?.form_price??null});
+              setCheckoutError("RESA could not retrieve the current payment options. Please contact Customer Care for verified instructions.");
+              return;
+            }
+            setQuote({
+              form_price:data.form_price??null,
+              currency:data.currency??"NGN",
+              online_checkout_available:Boolean(data.online_checkout_available),
+              payment_methods:Array.isArray(data.payment_methods)?data.payment_methods:[]
+            });
+          })
+          .catch(()=>{
+            if(active){
+              setQuote(unavailableQuote);
+              setCheckoutError("RESA could not retrieve the current payment options. Please contact Customer Care for verified instructions.");
+            }
+          });
+      }catch{
+        setQuote(unavailableQuote);
+        setCheckoutError("RESA payment services are not configured in this browser session. Contact RESA Customer Care before making any payment.");
+      }
+    }
     const reference=new URLSearchParams(window.location.search).get("reference");
     if(reference&&/^RESA-ADM-PAY-[A-F0-9]{32}$/.test(reference)){
       setPaymentReference(reference);
-      void refreshPaymentStatus(reference);
+      if(hasSupabaseConfig)void refreshPaymentStatus(reference);
+      else setCheckoutError("Your payment reference is present, but RESA cannot verify it right now. No admission form number has been issued.");
     }
     return()=>{active=false;};
   },[]);
