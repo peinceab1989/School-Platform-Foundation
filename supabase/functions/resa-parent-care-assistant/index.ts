@@ -126,6 +126,9 @@ Deno.serve(async (req: Request) => {
     const adminId = conversation.participant_one === user.id
       ? conversation.participant_two
       : conversation.participant_one;
+    if (!adminId || adminId === user.id) {
+      return reply(403, { error: "A separate administrator is required for Customer Care automation." }, origin);
+    }
     const { data: adminMembership, error: adminError } = await service
       .from("school_memberships")
       .select("user_id")
