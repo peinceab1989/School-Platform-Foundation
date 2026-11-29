@@ -125,8 +125,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!userId) {
-    const clientIp = req.headers.get("cf-connecting-ip") ??
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    // Trust only Cloudflare's edge-injected client IP. X-Forwarded-For is
+    // client-spoofable on direct function requests and must not control quotas.
+    const clientIp = req.headers.get("cf-connecting-ip");
     if (!clientIp) return jsonResponse({ error: "The public practice protection service could not identify this request. Please try again." }, 503);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`resa-ai-practice:${clientIp}`));
     const ipHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
