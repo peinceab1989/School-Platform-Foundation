@@ -62,3 +62,14 @@ export function canExecuteActions(policy: AiGovernance): boolean {
   // Reserved for a future tool gateway. No action executor is currently wired to Ask RESA.
   return policy.action_execution_enabled === true;
 }
+
+export function hasVerifiedAiGovernanceControl(
+  control: unknown,
+  lookupFailed = false,
+): control is { is_enabled: boolean; settings: unknown } {
+  return !lookupFailed &&
+    control !== null &&
+    typeof control === "object" &&
+    !Array.isArray(control) &&
+    typeof (control as Record<string, unknown>).is_enabled === "boolean";
+}
