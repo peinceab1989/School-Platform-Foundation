@@ -22,7 +22,7 @@ If any gate fails, no chat conversation or chat message is created. Existing att
 
 - The message says the learner has not yet been recorded present; it does not assert a confirmed absence.
 - Only the exact linked parent account is addressed. No phone number, email or third-party channel is used.
-- The trigger creates a conversation with the existing `admin_support` / `attendance` classification and reuses the parent's existing attendance-support thread with that administrator.
+- The trigger creates a conversation with the existing `admin_support` / `attendance` classification on behalf of the verified parent, addressed to the administrator assigned to the attendance duty. It reuses the existing attendance-support thread where one exists.
 - Parent replies use existing RESA Chat membership, channel-policy and RLS enforcement. A transparent automated receipt confirms the message reached the school's inbox; it does not make an attendance decision.
 - The AI does not change attendance, excuse an absence, make safeguarding decisions or modify student records.
 - No external AI provider, SMS, WhatsApp or paid service is enabled by this migration.
