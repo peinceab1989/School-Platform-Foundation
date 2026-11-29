@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveParentCareReply } from "./faq.ts";
-import { canParentUseAutoReply } from "./governance.ts";
+import { canParentUseAutoReply, isWithinHumanAvailabilityWindow } from "./governance.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -159,6 +159,18 @@ Deno.serve(async (req: Request) => {
     if (!canParentUseAutoReply(moduleControl)) {
       return reply(200, { status: "disabled" }, origin);
     }
+
+    // Keep the automated service focused on after-hours coverage. During the
+    // published human Customer Care window, the parent message goes to staff.
+    const { data: availability, error: availabilityError } = await service
+      .from("resa_customer_care_public_availability")
+      .select("availability_enabled,availability_days,availability_start,availability_end,timezone")
+      .eq("school_id", SCHOOL_ID).maybeSingle();
+    if (availabilityError) throw availabilityError;
+    if (!availability) return reply(200, { status: "skipped", reason: "human_schedule_unverified" }, origin);
+    const humanAvailable = isWithinHumanAvailabilityWindow(availability);
+    if (humanAvailable === null) return reply(200, { status: "skipped", reason: "human_schedule_unverified" }, origin);
+    if (humanAvailable) return reply(200, { status: "human_available" }, origin);
 
     const resolved = resolveParentCareReply(message.body);
     const { data: claimed, error: claimError } = await service.rpc("resa_claim_parent_care_ai_response", {
