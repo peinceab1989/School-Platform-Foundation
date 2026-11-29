@@ -19,6 +19,8 @@ const DEFAULTS: AiGovernance = {
     "draft_content",
     "website_draft_assistance",
     "practice_drills_support",
+    "parent_customer_care",
+    "attendance_parent_follow_up",
   ],
   action_execution_enabled: false,
   require_human_approval: [
