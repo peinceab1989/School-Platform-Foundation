@@ -58,6 +58,12 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
     [identities, selectedIdentity],
   );
 
+  const passkeySupported = typeof window !== "undefined" &&
+    window.isSecureContext &&
+    typeof window.PublicKeyCredential !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    Boolean(navigator.credentials?.create);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -112,6 +118,10 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
   }, [currentIdentity, selectedActivity]);
 
   async function registerPasskey() {
+    if (!passkeySupported) {
+      setError("This browser or device cannot register passkeys on this connection. Use current Android Chrome or a supported desktop browser over the official HTTPS RESA website.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
     try {
       const auth = getSupabaseClient().auth as any;
@@ -154,7 +164,10 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
   }
 
   async function deletePasskey(passkey: Passkey) {
-    if (!window.confirm(`Remove the passkey “${passkey.friendly_name || "This device"}” from your RESA account? You will no longer be able to sign in with it.`)) return;
+    const lastPasskeyWarning = passkeys.length <= 1
+      ? "This is your last passkey. Removing it disables passkey sign-in until you register another one. "
+      : "";
+    if (!window.confirm(`${lastPasskeyWarning}Remove the passkey “${passkey.friendly_name || "This device"}” from your RESA account? Your password and account recovery remain available.`)) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const auth = getSupabaseClient().auth as any;
@@ -231,13 +244,14 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
       {!passkeysEnabled && <section role="status" aria-live="polite" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-extrabold">Passkey service is not enabled yet</p><p className="mt-1">Password sign-in remains available, and your linked identities and attendance history can still be viewed. Passkey registration and attendance are temporarily disabled here so this page does not send requests to an unavailable Auth service.</p><p className="mt-2">The authorised Supabase project owner must enable Authentication → Passkeys and set the relying-party ID to <strong>school-platform-foundation.pages.dev</strong> and the origin to <strong>https://school-platform-foundation.pages.dev</strong>. Then refresh this page.</p></section>}
+      {!passkeySupported && <section role="status" aria-live="polite" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-extrabold">This device or browser cannot register a passkey here</p><p className="mt-1">Open the official RESA website in an up-to-date Android Chrome or supported desktop browser over HTTPS. Your password sign-in and account recovery remain available.</p></section>}
 
       <section className="mt-6 grid gap-5 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3"><span className="rounded-xl bg-emerald-50 p-3 text-emerald-900"><Fingerprint size={22}/></span><div><h2 className="text-xl font-extrabold">Your passkeys</h2><p className="text-sm text-slate-600">Add, rename or revoke trusted devices.</p></div></div>
           <div className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-950">Passkeys are phishing-resistant. Your fingerprint, face scan or PIN remains with Android, your browser or password manager. RESA stores no biometric image or template.</div>
           <label className="mt-4 block text-sm font-semibold text-slate-800">Device name (optional)<input value={newPasskeyName} onChange={e => setNewPasskeyName(e.target.value)} maxLength={120} placeholder="e.g. My Android phone" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"/></label>
-          <button type="button" onClick={() => void registerPasskey()} disabled={busy || loading || !passkeysEnabled} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"><Plus size={17}/>{busy ? "Please wait…" : "Register a passkey on this device"}</button>
+          <button type="button" onClick={() => void registerPasskey()} disabled={busy || loading || !passkeysEnabled || !passkeySupported} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"><Plus size={17}/>{busy ? "Please wait…" : "Register a passkey on this device"}</button>
           <div className="mt-4 space-y-3">
             {loading ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Loading passkeys…</p>
               : passkeys.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-600">No passkeys registered yet. Add one on this phone or an approved school device.</p>
