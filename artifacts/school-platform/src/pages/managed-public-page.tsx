@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { PublicLayout } from "@/components/public-site";
 import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
+import { ResaPageLayoutPreview, normaliseResaPageSections, type ResaPageSection } from "@/components/resa-page-layout-builder";
 
 type ManagedContent = {
   content_type: string;
@@ -15,6 +16,7 @@ type ManagedContent = {
   seo_title: string | null;
   seo_description: string | null;
   published_at: string | null;
+  page_layout: unknown;
 };
 
 function resolveVideo(rawUrl: string | null) {
@@ -46,12 +48,14 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
   const [item, setItem] = useState<ManagedContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [latestUpdates, setLatestUpdates] = useState<ManagedContent[]>([]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setItem(null);
     setFailed(false);
+    setLatestUpdates([]);
     if (!hasSupabaseConfig) {
       setFailed(true);
       setLoading(false);
@@ -65,6 +69,15 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
         });
         if (error) throw error;
         if (active) setItem((data?.[0] ?? null) as ManagedContent | null);
+        if (contentType === "page" && slug === "home") {
+          const { data: feed, error: feedError } = await (getSupabaseClient() as any).rpc("get_resa_website_content_v2", {
+            p_content_type: null,
+            p_slug: null,
+          });
+          if (!feedError && active) {
+            setLatestUpdates(((feed ?? []) as ManagedContent[]).filter((entry) => entry.content_type !== "page").slice(0, 3));
+          }
+        }
       } catch (error) {
         console.error("Unable to load managed RESA page:", error);
         if (active) setFailed(true);
@@ -88,6 +101,7 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
   }, [item]);
 
   const video = resolveVideo(item?.video_url ?? null);
+  const pageSections = normaliseResaPageSections(item?.page_layout);
 
   return (
     <PublicLayout>
@@ -104,16 +118,27 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
             </div>
           ) : (
             <>
-              {item.image_url && <img src={item.image_url} alt={item.image_alt || item.title} className="max-h-[460px] w-full object-cover" />}
+              {!pageSections.length && item.image_url && <img src={item.image_url} alt={item.image_alt || item.title} className="max-h-[460px] w-full object-cover" />}
               <div className="p-6 sm:p-10">
-                <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98782c]">{item.content_type === "page" ? "Rhema Exploits Science Academy International" : item.content_type.replace(/_/g, " ") + " • RESA"}</p>
-                <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[#215641] sm:text-4xl">{item.title}</h1>
-                {item.published_at && <time dateTime={item.published_at} className="mt-3 block text-xs text-slate-500">{new Date(item.published_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</time>}
-                {item.summary && <p className="mt-6 text-lg leading-8 text-slate-600">{item.summary}</p>}
+                {!pageSections.length && <>
+                  <p className="text-xs font-bold uppercase tracking-[.18em] text-[#98782c]">{item.content_type === "page" ? "Rhema Exploits Science Academy International" : item.content_type.replace(/_/g, " ") + " • RESA"}</p>
+                  <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[#215641] sm:text-4xl">{item.title}</h1>
+                  {item.published_at && <time dateTime={item.published_at} className="mt-3 block text-xs text-slate-500">{new Date(item.published_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</time>}
+                  {item.summary && <p className="mt-6 text-lg leading-8 text-slate-600">{item.summary}</p>}
+                </>}
                 {video && (video.type === "file"
                   ? <video className="mt-7 max-h-[520px] w-full rounded-2xl bg-black" controls preload="metadata" src={video.src}>Your browser does not support video playback.</video>
                   : <div className="mt-7 aspect-video overflow-hidden rounded-2xl bg-black"><iframe className="h-full w-full" src={video.src} title={item.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>)}
-                {item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
+                {pageSections.length > 0
+                  ? <div className="mt-7"><ResaPageLayoutPreview sections={pageSections} /></div>
+                  : item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
+                {contentType === "page" && slug === "home" && latestUpdates.length > 0 && <section className="mt-12 border-t border-[#e7e1d3] pt-8">
+                  <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98782c]">Stay informed</p><h2 className="mt-2 text-2xl font-extrabold text-[#215641]">Latest RESA News & Updates</h2></div>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{latestUpdates.map((entry) => <article key={entry.slug} className="overflow-hidden rounded-2xl border border-[#e2dece] bg-white shadow-sm">
+                    {entry.image_url?.startsWith("https://") && <img src={entry.image_url} alt={entry.image_alt || entry.title} loading="lazy" className="h-40 w-full object-cover"/>}
+                    <div className="p-4"><p className="text-xs font-bold capitalize text-[#98782c]">{entry.content_type.replace(/_/g," ")}</p><h3 className="mt-2 text-base font-bold text-[#215641]">{entry.title}</h3>{entry.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{entry.summary}</p>}<Link href={"/updates/"+encodeURIComponent(entry.slug)} className="mt-4 inline-flex text-sm font-bold text-[#245b40]">Read update →</Link></div>
+                  </article>)}</div>
+                </section>}
                 <Link href="/" className="mt-9 inline-flex rounded-xl border border-[#245b40] px-4 py-3 text-sm font-bold text-[#245b40] hover:bg-[#f1f5ef]">Back to RESA home</Link>
               </div>
             </>

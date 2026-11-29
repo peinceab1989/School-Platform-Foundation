@@ -30,6 +30,29 @@ Website publishing is restricted to active RESA administrators. An administrator
 6. When the content has been approved for public release, use **Publish / Schedule**. You may set a future publication time and an optional expiry time.
 7. Use the content library to edit, unpublish, or restore an earlier revision. Unpublishing hides the item but does not delete it.
 
+## No-code visual page sections
+
+The Website Manager includes a visual section builder for **Managed page** records. It is designed for administrators who want to assemble a page without HTML, CSS or JavaScript.
+
+1. Open **Visual Design Studio** and enable **Master Visual Builder** and **Website Builder**. Save the controls.
+2. Return to **Website & Page Builder** in the administrator navigation and create or edit a **Managed page**.
+3. Choose one of the starting layouts: RESA Welcome, About the School, Admissions Information or Blank Page.
+4. Add Hero, Text, Image or Call-to-Action sections. Edit each section's heading, text, image URL and accessibility description, and button label/link where applicable.
+5. Use the up/down controls to change section order. Duplicate a section to reuse its layout or remove it from the draft.
+6. Review the live page preview, save as a draft, and publish only after checking the public result.
+
+The builder accepts plain text and HTTPS images / HTTPS or internal RESA links only. It does not execute pasted HTML or scripts. A page can contain up to 40 sections. If no visual sections are saved, the existing title, summary and plain-text body presentation remains in use.
+
+To build the public homepage, create a **Managed page** with the slug `home`, choose the RESA Welcome template or build your own sections, then publish it. A published `home` page with visual sections replaces the standard homepage. Unpublishing the page restores the standard RESA homepage; the previous homepage is not deleted.
+
+Disabling the master visual builder or Website Builder prevents further visual section changes at the database level. Already-published pages remain visible. Traditional CMS text editing remains available, and no page content is deleted by switching the builder off.
+
+## Portal dashboard layout
+
+The **Portal Layout Studio** is available from the administrator navigation. It lets an authorised administrator show or hide administrator dashboard shortcuts and reorder shortcuts within their existing groups. Hidden shortcuts remain available from the normal portal navigation. It does not disable modules, alter user permissions or delete school data.
+
+To edit this layout, enable **Master Visual Builder** and **Portal Builder** in Visual Design Studio, then open **Portal Layout Studio** and save the arrangement. Disabling Portal Builder prevents further layout changes while preserving the saved dashboard arrangement.
+
 ## Managed pages and page slugs
 
 Choose **Managed page** to replace an existing static school page or add a new page. These exact slugs override the corresponding existing public pages only after the CMS record is published:

@@ -63,6 +63,8 @@ export function resaThemeStyle(theme: ResaVisualTheme): CSSProperties {
     "--resa-theme-text": theme.text,
     "--resa-theme-font": `"${theme.font}"`,
     "--resa-theme-radius": `${theme.radius}px`,
+    backgroundColor: theme.background,
+    color: theme.text,
     fontFamily: theme.font,
     ...(theme.backgroundImage ? { backgroundImage: `linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)), url("${theme.backgroundImage}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
   } as CSSProperties;

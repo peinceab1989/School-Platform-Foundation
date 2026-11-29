@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { PublicLayout } from "@/components/public-site";
+import { ResaPageLayoutPreview, normaliseResaPageSections } from "@/components/resa-page-layout-builder";
 import {
   getSupabaseClient,
   hasSupabaseConfig,
@@ -28,7 +29,7 @@ type WebsiteContent = {
   id: string; content_type: string; title: string; slug: string; summary: string | null;
   body: string | null; image_url: string | null; image_alt: string | null;
   video_url: string | null; seo_title: string | null; seo_description: string | null;
-  published_at: string | null; sort_order: number;
+  published_at: string | null; sort_order: number; page_layout: unknown;
 };
 
 function videoPresentation(rawUrl: string | null) {
@@ -129,6 +130,28 @@ export default function HomePage() {
     };
   }, []);
 
+  const homepageRecord = websiteContent.find((item) => item.content_type === "page" && item.slug === "home");
+  const homepageSections = normaliseResaPageSections(homepageRecord?.page_layout);
+  const latestUpdates = websiteContent.filter((item) => item.content_type !== "page").slice(0, 3);
+  if (homepageSections.length > 0) {
+    return (
+      <PublicLayout>
+        <main className="min-h-[60vh] px-4 py-8 sm:px-6 sm:py-12">
+          <div className="mx-auto max-w-7xl">
+            <ResaPageLayoutPreview sections={homepageSections} />
+            {latestUpdates.length > 0 && <section className="mt-12">
+              <div className="mb-6 text-center"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98782c]">Stay informed</p><h2 className="mt-2 text-2xl font-extrabold text-[#215641]">Latest RESA News & Updates</h2></div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{latestUpdates.map((item) => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e2dece] bg-white shadow-sm">
+                {item.image_url?.startsWith("https://") && <img src={item.image_url} alt={item.image_alt || item.title} loading="lazy" className="h-44 w-full object-cover"/>}
+                <div className="p-5"><p className="text-xs font-bold capitalize text-[#98782c]">{item.content_type.replace(/_/g," ")}</p><h3 className="mt-2 text-lg font-bold text-[#215641]">{item.title}</h3>{item.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{item.summary}</p>}<Link href={"/updates/"+encodeURIComponent(item.slug)} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#245b40]">Read update <ArrowRight size={15}/></Link></div>
+              </article>)}</div>
+            </section>}
+          </div>
+        </main>
+      </PublicLayout>
+    );
+  }
+
   return (
     <PublicLayout>
       <section className="relative overflow-hidden bg-[#174b35] text-white">
@@ -182,7 +205,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {websiteContent.some((item) => item.content_type === "page") && (
+        {websiteContent.some((item) => item.content_type === "page" && item.slug !== "home") && (
           <section aria-labelledby="managed-pages-heading" className="bg-[#f1efe5] px-5 py-10 sm:px-8 sm:py-14">
             <div className="mx-auto max-w-7xl">
               <div className="mx-auto mb-7 max-w-2xl text-center">
@@ -191,7 +214,7 @@ export default function HomePage() {
                 <p className="mt-3 leading-7 text-[#5d6a60]">Read more about our programmes, people, values and school life.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {websiteContent.filter((item) => item.content_type === "page").map((item) => (
+                {websiteContent.filter((item) => item.content_type === "page" && item.slug !== "home").map((item) => (
                   <Link key={item.id} href={"/pages/" + encodeURIComponent(item.slug)} className="group rounded-2xl border border-[#e2dece] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245b40]">
                     <h3 className="text-lg font-bold text-[#215641] group-hover:text-[#98782c]">{item.title}</h3>
                     {item.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#657066]">{item.summary}</p>}
@@ -203,7 +226,7 @@ export default function HomePage() {
           </section>
         )}
 
-        {websiteContent.length > 0 && (
+        {websiteContent.some((item) => item.content_type !== "page") && (
           <section
             aria-labelledby="website-updates-heading"
             className="bg-white px-5 py-12 sm:px-8 sm:py-16"

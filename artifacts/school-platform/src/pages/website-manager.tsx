@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Eye, FilePlus2, Globe2, History, ImagePlus, Newspaper, Pencil, RefreshCw, Save, ShieldCheck, UploadCloud } from "lucide-react";
 import { Link } from "wouter";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import ResaPageLayoutBuilder, { normaliseResaPageSections, validateResaPageSections, type ResaPageSection } from "@/components/resa-page-layout-builder";
 
 type ContentType = "news" | "announcement" | "event" | "admissions" | "gallery" | "page";
 type WebsiteContent = {
@@ -23,6 +24,7 @@ type WebsiteContent = {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  page_layout: ResaPageSection[] | null;
 };
 type ContentRevision = {
   id: string;
@@ -46,10 +48,11 @@ type Draft = {
   published_at: string;
   expires_at: string;
   sort_order: string;
+  layout_blocks: ResaPageSection[];
 };
 const EMPTY: Draft = {
   content_type: "news", title: "", slug: "", summary: "", body: "",
-  image_url: "", image_alt: "", video_url: "", seo_title: "", seo_description: "", published_at: "", expires_at: "", sort_order: "0",
+  image_url: "", image_alt: "", video_url: "", seo_title: "", seo_description: "", published_at: "", expires_at: "", sort_order: "0", layout_blocks: [],
 };
 const TYPES: { value: ContentType; label: string; help: string }[] = [
   { value: "news", label: "News", help: "School news and achievements" },
@@ -80,6 +83,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
   const [historyLoading, setHistoryLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [websiteBuilderEnabled, setWebsiteBuilderEnabled] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,13 +91,18 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     try {
       const db = getSupabaseClient() as any;
       const { data, error: queryError } = await db.from("public_website_content")
-        .select("id,school_id,content_type,title,slug,summary,body,image_url,image_alt,video_url,seo_title,seo_description,is_published,published_at,expires_at,sort_order,created_at,updated_at")
+        .select("id,school_id,content_type,title,slug,summary,body,image_url,image_alt,video_url,seo_title,seo_description,is_published,published_at,expires_at,sort_order,created_at,updated_at,page_layout")
         .eq("school_id", schoolId)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
       setItems((data ?? []) as WebsiteContent[]);
+      const { data: builderSettings, error: builderSettingsError } = await db.from("resa_visual_design_settings")
+        .select("builder_enabled,website_builder_enabled").eq("school_id", schoolId).maybeSingle();
+      if (builderSettingsError) throw builderSettingsError;
+      setWebsiteBuilderEnabled(Boolean(builderSettings?.builder_enabled && builderSettings?.website_builder_enabled));
     } catch (e) {
+      setWebsiteBuilderEnabled(false);
       setError(e instanceof Error ? e.message : "Website content could not be loaded.");
     } finally {
       setLoading(false);
@@ -125,6 +134,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
       summary: item.summary ?? "", body: item.body ?? "", image_url: item.image_url ?? "",
       image_alt: item.image_alt ?? "", video_url: item.video_url ?? "", seo_title: item.seo_title ?? "", seo_description: item.seo_description ?? "", published_at: toLocalInput(item.published_at),
       expires_at: toLocalInput(item.expires_at), sort_order: String(item.sort_order ?? 0),
+      layout_blocks: normaliseResaPageSections(item.page_layout),
     });
     setError("");
     setNotice("");
@@ -162,6 +172,29 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     } finally { setUploadingImage(false); }
   }
 
+  async function uploadSectionImage(file: File): Promise<string | null> {
+    setError(""); setNotice("");
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+    if (!allowed.has(file.type)) { setError("Choose a JPG, PNG, WebP or GIF image."); return null; }
+    if (file.size > 8 * 1024 * 1024) { setError("Website images must be 8 MB or smaller."); return null; }
+    setUploadingImage(true);
+    try {
+      const extension = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "").toLowerCase() || "img";
+      const objectPath = `${schoolId}/sections/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      const storage = getSupabaseClient().storage.from("resa-public-website-media");
+      const { data, error: uploadError } = await storage.upload(objectPath, file, {
+        cacheControl: "3600", upsert: false, contentType: file.type,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicFile } = storage.getPublicUrl(data.path);
+      setNotice("Section image uploaded. Save the page draft to attach it to this section.");
+      return publicFile.publicUrl;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Section image upload failed. Check your administrator access and try again.");
+      return null;
+    } finally { setUploadingImage(false); }
+  }
+
   async function uploadVideo(file: File) {
     setError(""); setNotice("");
     const allowed = new Set(["video/mp4", "video/webm"]);
@@ -189,6 +222,8 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     setNotice("");
     const title = draft.title.trim();
     const slug = makeSlug(draft.slug);
+    const layoutError = draft.content_type === "page" ? validateResaPageSections(draft.layout_blocks) : null;
+    if (layoutError) { setError(layoutError); return; }
     if (!title) { setError("Enter a title before saving."); return; }
     if (!slug) { setError("Enter a valid page slug."); return; }
     if (draft.video_url.trim()) {
@@ -217,6 +252,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
         seo_description: draft.seo_description.trim() || null,
         is_published: publish, published_at: publish ? publishedAt : null,
         expires_at: expiresAt, sort_order: Math.max(-10000, Math.min(10000, Number.parseInt(draft.sort_order, 10) || 0)),
+        page_layout: draft.content_type === "page" ? draft.layout_blocks.slice(0, 40) : [],
         updated_at: new Date().toISOString(),
       };
       const result = editingId
@@ -275,6 +311,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
         published_at: snapshot.published_at ?? null,
         expires_at: snapshot.expires_at ?? null,
         sort_order: Number(snapshot.sort_order ?? 0),
+        page_layout: normaliseResaPageSections(snapshot.page_layout),
         updated_at: new Date().toISOString(),
       };
       const db = getSupabaseClient() as any;
@@ -400,8 +437,12 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
             <label className={label}>Content type<select value={draft.content_type} onChange={e => update("content_type", e.target.value as ContentType)} className={field}>{TYPES.map(t => <option key={t.value} value={t.value}>{t.label} — {t.help}</option>)}</select></label>
             <label className={label}>Title<input value={draft.title} onChange={e => update("title", e.target.value)} maxLength={160} required placeholder="Enter a clear public heading" className={field}/></label>
             <label className={label}>Page slug<div className="mt-1.5 flex gap-2"><input value={draft.slug} onChange={e => { setAutoSlug(false); update("slug", e.target.value); }} maxLength={100} required placeholder="e.g. science-fair-2026" className={field}/><button type="button" title="Generate slug from title" onClick={() => { setAutoSlug(true); update("slug", makeSlug(draft.title)); }} className="shrink-0 rounded-xl border px-3 text-xs font-bold hover:bg-slate-50">Auto</button></div></label>
+            {draft.content_type === "page" && makeSlug(draft.slug) === "home" && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">This is the RESA homepage. When this page has visual sections and is published, it replaces the standard homepage. Unpublishing it restores the standard homepage.</p>}
             <label className={label}>Short summary<textarea value={draft.summary} onChange={e => update("summary", e.target.value)} maxLength={500} rows={3} placeholder="A short introduction displayed with the item" className={field}/></label>
             <label className={label}>Main content<textarea value={draft.body} onChange={e => update("body", e.target.value)} maxLength={12000} rows={7} placeholder="Write the full public information here. Use plain text; do not paste HTML or scripts." className={field}/></label>
+            {draft.content_type === "page" && websiteBuilderEnabled && <ResaPageLayoutBuilder value={draft.layout_blocks} onChange={sections => update("layout_blocks", sections)} onUploadImage={uploadSectionImage} uploadingImage={uploadingImage} />}
+            {draft.content_type === "page" && !websiteBuilderEnabled && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Visual page builder is switched off.</strong><p className="mt-1 text-xs leading-5">You can continue editing the classic text fields. To add or rearrange visual page sections, enable Master Visual Builder and Website Builder in Visual Design Studio.</p><Link href="/visual-design-studio" className="mt-2 inline-flex font-bold underline">Open Visual Design Studio</Link></div>}
+            {draft.content_type === "page" && <p className="rounded-lg bg-sky-50 p-3 text-xs leading-5 text-sky-900">When you add visual sections, the public page uses those sections instead of the plain-text body. Leave the builder empty to keep the classic title, summary and text layout.</p>}
             <div className="rounded-xl border border-dashed border-slate-300 p-3">
               <p className="flex items-center gap-2 text-sm font-bold"><ImagePlus size={16}/> Featured image</p>
               <p className="mt-1 text-xs leading-5 text-slate-500">Paste a secure public image URL. RESA will not execute uploaded HTML or scripts.</p>

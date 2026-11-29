@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { Bell } from 'lucide-react';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { resaThemeStyle, useResaVisualTheme } from '@/lib/resa-visual-theme';
 
 import {
   FoundationAppView,
@@ -79,6 +80,7 @@ const ResaChatPage = lazy(() => import('@/pages/resa-chat'));
 const PublicationCentre = lazy(() => import('@/pages/publication-centre'));
 const WebsiteManagerPage = lazy(() => import('@/pages/website-manager'));
 const ResaVisualDesignStudio = lazy(() => import('@/pages/resa-visual-design-studio'));
+const ResaPortalLayoutStudio = lazy(() => import('@/pages/resa-portal-layout-studio'));
 const ManagedPublicPage = lazy(() => import('@/pages/managed-public-page'));
 const IdentitySecurityPage = lazy(() => import('@/pages/identity-security'));
 const TestDataSetupPage = lazy(() => import('@/pages/test-data-setup'));
@@ -188,6 +190,9 @@ const ADMIN_SCHOOL_PATHS = [
   '/drive',
   '/resa-drive',
   '/publication-centre',
+  '/website-manager',
+  '/visual-design-studio',
+  '/portal-layout-studio',
   '/staff-attendance',
   '/biometric-attendance',
   '/smart-access-management',
@@ -278,6 +283,7 @@ function playParentAttendanceSound(choice: "chime"|"bell"|"soft"|"none") {
 }
 
 function ParentDashboard({ schoolId, schoolName, userId, email, onSignOut }: { schoolId: string; schoolName: string; userId: string; email?: string; onSignOut: () => void }) {
+  const portalTheme = useResaVisualTheme("portal", schoolId);
   const [parentDisplayName, setParentDisplayName] = useState("");
   const [feeRows, setFeeRows] = useState<Array<Record<string, any>>>([]);
   const [feeTypeNames, setFeeTypeNames] = useState<Record<string, string>>({});
@@ -597,7 +603,7 @@ function ParentDashboard({ schoolId, schoolName, userId, email, onSignOut }: { s
     return matchesDay && matchesRead && matchesSearch;
   });
 
-  return <main className="min-h-screen bg-[#f4f7f4] px-4 py-5 text-slate-900 sm:px-6 sm:py-8">
+  return <main className="min-h-screen bg-[#f4f7f4] px-4 py-5 text-slate-900 sm:px-6 sm:py-8" style={resaThemeStyle(portalTheme)}>
     <div className="mx-auto grid w-full max-w-6xl gap-5">
       <header className="overflow-hidden rounded-3xl bg-emerald-950 p-5 text-white shadow-sm sm:p-8">
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(230px,280px)] sm:items-start">
@@ -806,6 +812,7 @@ function StudentDashboard({
   email?: string;
   onSignOut: () => void;
 }) {
+  const portalTheme = useResaVisualTheme("portal", schoolId);
   const [studentDisplayName, setStudentDisplayName] = useState("");
   const [academicSummary, setAcademicSummary] = useState<StudentAcademicSummary | null>(null);
   const [academicLoading, setAcademicLoading] = useState(true);
@@ -938,13 +945,12 @@ function StudentDashboard({
 
   return (
     <main
+      className="resa-portal resa-surface"
       style={{
+        ...resaThemeStyle(portalTheme),
         minHeight: '100vh',
         padding: 16,
         boxSizing: 'border-box',
-        background: '#f4f7f1',
-        color: '#17251b',
-        fontFamily: 'Arial, sans-serif',
       }}
     >
       <div style={{ maxWidth: 1050, margin: '0 auto' }}>
@@ -3046,10 +3052,11 @@ function FoundationPage() {
     accessCheckState === 'success' &&
     adminMembership &&
     !membershipsLoading &&
-    (currentPath === '/website-manager' || currentPath === '/visual-design-studio') &&
+    (currentPath === '/website-manager' || currentPath === '/visual-design-studio' || currentPath === '/portal-layout-studio') &&
     session
   ) {
     if (currentPath === '/visual-design-studio') return withAdminShell(<ResaVisualDesignStudio schoolId={adminMembership.schoolId} userId={session.user.id} />);
+    if (currentPath === '/portal-layout-studio') return withAdminShell(<ResaPortalLayoutStudio schoolId={adminMembership.schoolId} userId={session.user.id} />);
     return withAdminShell(<WebsiteManagerPage schoolId={adminMembership.schoolId} userId={session.user.id} />);
   }
 
@@ -3702,6 +3709,7 @@ function AppRoutes() {
         <Route path="/publication-centre" component={FoundationPage} />
         <Route path="/website-manager" component={FoundationPage} />
         <Route path="/visual-design-studio" component={FoundationPage} />
+        <Route path="/portal-layout-studio" component={FoundationPage} />
         <Route path="/identity-security" component={FoundationPage} />
         <Route path="/notifications" component={FoundationPage} />
         <Route path="/technical-support" component={FoundationPage} />
