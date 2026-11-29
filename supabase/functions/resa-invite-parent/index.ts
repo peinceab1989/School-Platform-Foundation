@@ -132,13 +132,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const requestOrigin = req.headers.get("origin") ?? "";
-    const allowedOrigins = new Set([
-      "https://resa-school-portal.netlify.app",
-      "https://deploy-preview-9--resa-school-portal.netlify.app",
-    ]);
-    const redirectOrigin = allowedOrigins.has(requestOrigin)
+    const primaryOrigin = "https://school-platform-foundation.pages.dev";
+    const redirectOrigin = requestOrigin === primaryOrigin
       ? requestOrigin
-      : "https://resa-school-portal.netlify.app";
+      : primaryOrigin;
     const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${redirectOrigin}/accept-invitation`,
       data: {
