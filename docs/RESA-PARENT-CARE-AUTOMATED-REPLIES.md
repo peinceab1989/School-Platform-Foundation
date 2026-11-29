@@ -19,6 +19,7 @@ A reply is sent only when all of the following are true:
 7. The caller is an active parent member with an active portal account, an enabled guardian record and at least one active parent-to-learner portal link.
 8. The caller is a participant in the specified `admin_support` conversation and the other participant is an active administrator.
 9. The message is a recent, text-only message sent by that parent.
+10. The published human Customer Care schedule is available and the current Lagos-local time is outside that schedule.
 
 All controls default to OFF when absent or unverifiable. No parent communication setting is enabled by a migration.
 
@@ -49,7 +50,7 @@ Questions about learner records, attendance, urgent safety, medical concerns, ca
 
 ## Human service availability
 
-The configured human Customer Care schedule remains Monday–Friday, 8:00 a.m.–4:00 p.m. Africa/Lagos. Automated FAQ replies do not extend or change human staffing hours. Messages outside those hours remain available for the next human follow-up.
+The configured human Customer Care schedule remains Monday–Friday, 8:00 a.m.–4:00 p.m. Africa/Lagos. Automated FAQ replies run only outside the published human availability window. During human hours, the parent message is left for staff. If the schedule cannot be verified, the automated reply is skipped. Automated replies do not extend or change human staffing hours. Messages outside those hours remain available for the next human follow-up.
 
 ## Acceptance required before rollout
 
