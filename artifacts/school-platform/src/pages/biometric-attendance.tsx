@@ -26,6 +26,11 @@ export default function BiometricAttendancePage({ schoolId }: { schoolId: string
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [passkeys, setPasskeys] = useState<Array<{id:string;friendly_name?:string;created_at?:string;last_used_at?:string}>>([]);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyMessage, setPasskeyMessage] = useState("");
+  const [passkeyError, setPasskeyError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -157,6 +162,65 @@ export default function BiometricAttendancePage({ schoolId }: { schoolId: string
     } finally { setSaving(""); }
   }
 
+  const passkeySupported = typeof window !== "undefined" && window.isSecureContext &&
+    typeof navigator !== "undefined" && "credentials" in navigator;
+
+  const loadPasskeys = useCallback(async () => {
+    setPasskeyLoading(true); setPasskeyError("");
+    try {
+      const db = getSupabaseClient() as any;
+      const { data, error: listError } = await db.auth.passkey.list();
+      if (listError) throw listError;
+      setPasskeys(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : "Could not load this account's passkeys.");
+    } finally { setPasskeyLoading(false); }
+  }, []);
+
+  useEffect(() => { void loadPasskeys(); }, [loadPasskeys]);
+
+  async function enrolPasskey() {
+    if (!passkeySupported) {
+      setPasskeyError("This browser or device does not support secure passkey enrolment. Use an updated Android Chrome or supported desktop browser over HTTPS.");
+      return;
+    }
+    setPasskeyBusy(true); setPasskeyError(""); setPasskeyMessage("");
+    try {
+      const db = getSupabaseClient() as any;
+      const { data, error: registerError } = await db.auth.registerPasskey();
+      if (registerError) throw registerError;
+      if (data?.id) {
+        const label = (typeof navigator !== "undefined" && navigator.userAgent.includes("Android"))
+          ? "RESA Android device"
+          : "RESA device passkey";
+        const { error: renameError } = await db.auth.passkey.update({
+          passkeyId: data.id,
+          friendlyName: label,
+        });
+        if (renameError) throw renameError;
+      }
+      setPasskeyMessage("Passkey enrolled successfully. Your device now handles fingerprint, face or screen-lock verification. RESA never receives your biometric template.");
+      await loadPasskeys();
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : "Passkey enrolment did not complete. Your normal sign-in method remains available.");
+    } finally { setPasskeyBusy(false); }
+  }
+
+  async function revokePasskey(passkeyId: string) {
+    if (passkeys.length <= 1 && !window.confirm("This is your last passkey. Removing it disables passkey sign-in for this account until you enrol another one. Continue?")) return;
+    if (!window.confirm("Remove this passkey from your RESA account? This does not affect your password or account recovery.")) return;
+    setPasskeyBusy(true); setPasskeyError(""); setPasskeyMessage("");
+    try {
+      const db = getSupabaseClient() as any;
+      const { error: deleteError } = await db.auth.passkey.delete({ passkeyId });
+      if (deleteError) throw deleteError;
+      setPasskeyMessage("Passkey removed. Password sign-in and account recovery remain available.");
+      await loadPasskeys();
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : "Could not remove this passkey.");
+    } finally { setPasskeyBusy(false); }
+  }
+
   const field = "mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900";
   return <main className="min-h-screen bg-slate-50 text-slate-900">
     <header className="bg-emerald-950 text-white"><div className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
@@ -166,6 +230,18 @@ export default function BiometricAttendancePage({ schoolId }: { schoolId: string
     </div></header>
     <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6">
       <AttendanceQrApprovals schoolId={schoolId}/>
+      <section className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3"><span className="rounded-xl bg-emerald-50 p-3 text-emerald-900"><Fingerprint size={22}/></span><div><h2 className="text-lg font-extrabold">Your RESA passkeys</h2><p className="mt-1 text-sm text-slate-600">Register this signed-in device for faster, phishing-resistant verification.</p></div></div>
+          <button type="button" onClick={()=>void loadPasskeys()} disabled={passkeyLoading} className="rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-50">{passkeyLoading?"Refreshing…":"Refresh passkeys"}</button>
+        </div>
+        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-950"><ShieldCheck size={14} className="mr-1 inline"/> Fingerprint, face or device PIN is checked by Android, your browser or password manager. RESA stores passkey credential metadata only; it does not collect biometric images or templates. Keep your password and account-recovery method available.</p>
+        {!passkeySupported && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Passkeys need a supported browser and secure HTTPS origin. Try current Android Chrome or a supported desktop browser.</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={()=>void enrolPasskey()} disabled={!passkeySupported||passkeyBusy} className="rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{passkeyBusy?"Working…":"Register this device"}</button><span className="text-xs text-slate-500">{passkeys.length} enrolled passkey{passkeys.length===1?"":"s"}</span></div>
+        {passkeyLoading?<p className="mt-3 text-sm text-slate-500">Loading passkeys…</p>:passkeys.length>0?<div className="mt-3 divide-y rounded-xl border">{passkeys.map(key=><div key={key.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div><p className="text-sm font-bold">{key.friendly_name||"Registered passkey"}</p><p className="mt-1 text-xs text-slate-500">Added {key.created_at?new Date(key.created_at).toLocaleDateString():"date unavailable"}{key.last_used_at?" · Last used "+new Date(key.last_used_at).toLocaleDateString():""}</p></div><button type="button" onClick={()=>void revokePasskey(key.id)} disabled={passkeyBusy} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-50">Remove</button></div>)}</div>:<p className="mt-3 text-sm text-slate-500">No passkey is enrolled on this account yet. Register one after signing in normally.</p>}
+        {passkeyError&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{passkeyError}</p>}
+        {passkeyMessage&&<p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{passkeyMessage}</p>}
+      </section>
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,.8fr)]">
         <article className="rounded-2xl border bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-extrabold">Attendance station</h2><p className="mt-1 text-sm text-slate-600">Register the school phone, tablet or admin desk as a check-in station.</p></div><Smartphone className="text-emerald-800" size={24}/></div>
