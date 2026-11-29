@@ -59,6 +59,7 @@ const groups = [
     ["Publication Centre", "/publication-centre", ShieldCheck],
     ["Website & Page Builder", "/website-manager", Palette],
     ["Visual Design Studio", "/visual-design-studio", Palette],
+    ["Portal Layout Studio", "/portal-layout-studio", LayoutDashboard],
     ["CCTV & Monitoring", "/school-cctv", Video],
     ["School Settings", "/school-settings", Settings],
     ["Technical Operations", "/technical-operations", Wrench],
