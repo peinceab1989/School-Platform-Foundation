@@ -3709,6 +3709,7 @@ function AppRoutes() {
         <Route path="/publication-centre" component={FoundationPage} />
         <Route path="/website-manager" component={FoundationPage} />
         <Route path="/visual-design-studio" component={FoundationPage} />
+        <Route path="/portal-layout-studio" component={FoundationPage} />
         <Route path="/identity-security" component={FoundationPage} />
         <Route path="/notifications" component={FoundationPage} />
         <Route path="/technical-support" component={FoundationPage} />
