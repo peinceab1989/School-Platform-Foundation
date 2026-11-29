@@ -91,6 +91,7 @@ jobs:
           supabase/functions/resa-ai-assistant/index_test.ts
           supabase/functions/resa-ai-assistant/governance_test.ts
           supabase/functions/resa-ai-assistant/faq_test.ts
+          supabase/functions/resa-ai-assistant/rate-limit_test.ts
           supabase/functions/resa-parent-care-assistant/faq_test.ts
           supabase/functions/resa-parent-care-assistant/governance_test.ts
 
