@@ -67,7 +67,7 @@ export function resaThemeStyle(theme: ResaVisualTheme): CSSProperties {
   } as CSSProperties;
 }
 
-export function useResaVisualTheme(surface: "website" | "portal") {
+export function useResaVisualTheme(surface: "website" | "portal", schoolId = RESA_SCHOOL_ID) {
   const [theme, setTheme] = useState<ResaVisualTheme>(DEFAULT_RESA_THEME);
   useEffect(() => {
     let active = true;
@@ -76,7 +76,7 @@ export function useResaVisualTheme(surface: "website" | "portal") {
         const { data, error } = await (getSupabaseClient() as any)
           .from("resa_public_visual_themes")
           .select(surface === "website" ? "website_theme" : "portal_theme")
-          .eq("school_id", RESA_SCHOOL_ID)
+          .eq("school_id", schoolId)
           .maybeSingle();
         if (error) throw error;
         const published = surface === "website" ? data?.website_theme : data?.portal_theme;
