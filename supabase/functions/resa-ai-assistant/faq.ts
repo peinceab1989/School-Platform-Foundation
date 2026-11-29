@@ -16,6 +16,24 @@ export function localFaqAnswer(messages: ResaChatMessage[]): string {
   if (/(pay|payment|paystack|receipt|transaction)/.test(question)) {
     return "Use only the payment option shown inside the official RESA website or portal. Keep your provider reference and receipt. A payment is treated as successful only after the server verifies it; a screenshot or enquiry is not proof of payment. If a verified payment is not reflected, contact the school Finance Office with the transaction reference—never share your card PIN, password or one-time code.";
   }
+  if (/(check|view|see|download).*(result|report card)|result.*(parent|student|check|view)/.test(question)) {
+    return "To view a released result, sign in with the correct student or linked parent account. Students can open My Results; parents can open the Parent Dashboard and select the linked learner. Results appear only after the school has published them. If a result is missing, contact the school office rather than using another learner's account. Open the portal sign-in page: /portal-options.";
+  }
+  if (/(mark|take|record|submit).*(attendance)|attendance.*(teacher|class|mark|record)/.test(question)) {
+    return "Authorised teachers should sign in and open Form Teacher & Attendance for their assigned class and current academic session. Other authorised attendance staff should use the Attendance workspace available to their role. Check the date and class before saving, then verify the register. Teachers can only access records covered by their active assignments. Open the portal: /portal-options.";
+  }
+  if (/(assign|invite).*(teacher|staff)|teacher.*(class|subject|assign)/.test(question)) {
+    return "An authorised administrator can invite staff from Staff Invitations, verify the person's identity and role, then use Teaching Assignments to assign only the approved classes, subjects and academic session. A formal duty appointment does not automatically grant extra portal permissions. Open the portal sign-in page: /portal-options.";
+  }
+  if (/(parent|guardian).*(link|connect|register)|link.*(child|student)/.test(question)) {
+    return "An authorised administrator should verify the adult's identity and relationship, locate the correct parent/guardian and learner records, and create the approved parent-to-student portal link in Parent Management. Parents should then sign in with their own account and confirm that only their linked learner appears. Open the portal: /portal-options.";
+  }
+  if (/(upload|share).*(file|photo|picture|document)|resa drive/.test(question)) {
+    return "Authorised members can open RESA Drive from School Services. Select the intended folder and file, review the visibility setting (new uploads default to Administrators only), then press Upload and wait for confirmation. Use Preview or Download to verify the saved file. Do not share sensitive learner records with people who are not authorised. Open the portal: /portal-options.";
+  }
+  if (/(where|find|open|navigate).*(page|menu|section|portal|admission|fees|calendar|contact)/.test(question)) {
+    return "The public school website contains Home, About, Academics, Admissions, Practical Skills, Innovation & Technology, Activities, Wisdom & Inspiration and Contact information. For protected services, open Portal Options and sign in using your own school account. The exact menu items shown depend on your active role and permissions. You can also use the Portal Navigation Guide from inside the portal: /portal-navigation-guide.";
+  }
   if (/(login|log in|sign in|password|portal|dashboard|account)/.test(question)) {
     return "To access the portal, open the official RESA website and choose the sign-in option for your account. Use the account invitation or password-reset process if you have not activated your account or cannot sign in. Students, parents and staff should use their own assigned accounts. Never share a password or one-time code with anyone.";
   }
