@@ -640,3 +640,35 @@ body { background: var(--resa-page); color: var(--resa-ink); font-family: Inter,
 @media(max-width:760px){.resa-sidebar-desktop{display:none}.resa-mobile-menu{display:inline-flex}.resa-close-menu{display:inline-flex;margin-left:auto}.resa-topbar{min-height:60px;padding:0 13px}.resa-topbar-actions{gap:7px}.resa-user-meta{display:none}.resa-user-profile{gap:0}.resa-page-content{padding:17px 13px 30px}.resa-welcome-panel{min-height:0;padding:22px;gap:14px}.resa-welcome-crest{width:85px}.resa-welcome-crest img{width:74px;height:74px}.resa-welcome-crest span{font-size:7px}.resa-welcome-copy h1{font-size:27px}.resa-welcome-copy>p{font-size:12px}.resa-stat-card{padding:14px;min-height:112px}.resa-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.resa-quick-strip{align-items:flex-start;flex-direction:column}.resa-app-footer{padding:13px;flex-direction:column;gap:5px}}
 @media(max-width:480px){.resa-welcome-panel{align-items:flex-start}.resa-welcome-crest{width:65px}.resa-welcome-crest img{width:58px;height:58px;border-radius:12px}.resa-welcome-crest span{display:none}.resa-welcome-meta{gap:8px;flex-direction:column}.resa-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.resa-stat-card{gap:9px;padding:12px}.resa-stat-icon{width:34px;height:34px}.resa-stat-icon svg{width:18px}.resa-stat-label{font-size:10px}.resa-stat-value{font-size:23px}.resa-stat-description{font-size:9px}.resa-module-grid{grid-template-columns:1fr}.resa-module-card{min-height:86px}.resa-section-heading{align-items:flex-start}.resa-section-heading h2{font-size:18px}.resa-quick-links{width:100%}.resa-quick-links a{flex:1 1 calc(50% - 5px);justify-content:center}.resa-breadcrumb{font-size:11px}.resa-notification-link,.resa-top-signout{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.resa-portal *, .resa-portal *::before,.resa-portal *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* RESA Visual Design Studio: scoped, presentation-only theme tokens. */
+.resa-public-theme {
+  color: var(--resa-theme-text, #283b30);
+  background-color: var(--resa-theme-background, #fbfaf5);
+  font-family: var(--resa-theme-font, 'DM Sans'), ui-sans-serif, system-ui, sans-serif;
+}
+.resa-public-theme > header {
+  border-color: color-mix(in srgb, var(--resa-theme-primary, #245b40) 18%, #e7e1d3);
+  background-color: color-mix(in srgb, var(--resa-theme-background, #fbfaf5) 94%, white);
+}
+.resa-public-theme > footer { background-color: var(--resa-theme-primary, #103b2d); }
+.resa-portal {
+  background-color: var(--resa-theme-background, var(--resa-page));
+  color: var(--resa-theme-text, var(--resa-ink));
+  font-family: var(--resa-theme-font, Inter), ui-sans-serif, system-ui, sans-serif;
+}
+.resa-portal .resa-sidebar-desktop,
+.resa-portal .resa-sidebar-mobile { background-color: var(--resa-theme-surface, #fff); }
+.resa-portal .resa-topbar,
+.resa-portal .resa-app-footer { background-color: color-mix(in srgb, var(--resa-theme-surface, #fff) 94%, var(--resa-theme-background, #f4f7fb)); }
+.resa-portal .resa-nav-link.active {
+  border-color: color-mix(in srgb, var(--resa-theme-primary, #245b40) 22%, white);
+  background: color-mix(in srgb, var(--resa-theme-primary, #245b40) 10%, white);
+  color: var(--resa-theme-primary, #245b40);
+}
+.resa-portal .resa-nav-link.active > svg,
+.resa-portal .resa-nav-group-toggle:hover,
+.resa-portal .resa-nav-group-toggle.has-active { color: var(--resa-theme-primary, #245b40); }
+.resa-portal .resa-school-dot { background: var(--resa-theme-accent, #d8b765); }
+.resa-portal .resa-sidebar-brand img { border-radius: var(--resa-theme-radius, 12px); }
