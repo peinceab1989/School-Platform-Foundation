@@ -131,9 +131,16 @@ export default function ResaVisualDesignStudio({ schoolId, userId }: { schoolId:
         .upsert(update, { onConflict: "school_id" });
       if (saveError) throw saveError;
       if (publish) {
-        setSettings(previous => surface === "website"
-          ? { ...previous, website_published: { ...draft } }
-          : { ...previous, portal_published: { ...draft } });
+        const websiteTheme = surface === "website" ? draft : settings.website_published;
+        const portalTheme = surface === "portal" ? draft : settings.portal_published;
+        const { error: publicThemeError } = await db.from("resa_public_visual_themes").upsert({
+          school_id: schoolId,
+          website_theme: websiteTheme,
+          portal_theme: portalTheme,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "school_id" });
+        if (publicThemeError) throw publicThemeError;
+        setSettings(previous => ({ ...previous, website_published: websiteTheme, portal_published: portalTheme }));
         setNotice(`${surface === "website" ? "Website" : "Portal"} theme published. The published appearance remains active even if the builder is later disabled.`);
       } else {
         setNotice("Visual design settings saved as a draft. The live appearance has not changed.");
