@@ -1466,7 +1466,7 @@ function NexusDashboard({
     : ["visitor", "parent", "student", "teacher", "staff", "admin"];
   const aiCapabilities = Array.isArray(aiGovernanceSettings.capabilities)
     ? aiGovernanceSettings.capabilities.filter((capability): capability is string => typeof capability === "string")
-    : ["answer_questions", "explain_lessons", "summarise_public_information", "prepare_task_plans", "draft_content", "website_draft_assistance", "practice_drills_support"];
+    : ["answer_questions", "explain_lessons", "summarise_public_information", "prepare_task_plans", "draft_content", "website_draft_assistance", "practice_drills_support", "parent_customer_care", "attendance_parent_follow_up"];
 
   const saveAiGovernance = useCallback(async (patch: Record<string, unknown>) => {
     if (!aiModule || ownerCheck !== "owner") return;
@@ -1767,6 +1767,8 @@ function NexusDashboard({
                         ["draft_content", "Draft content"],
                         ["website_draft_assistance", "Website draft assistance"],
                         ["practice_drills_support", "Practice-drill support"],
+                        ["parent_customer_care", "Parent & Customer Care communication"],
+                        ["attendance_parent_follow_up", "Attendance absence follow-up"],
                       ].map(([key, label]) => (
                         <label key={key} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                           <input type="checkbox" checked={aiCapabilities.includes(key)} disabled={busyModule !== null || !aiModule.is_enabled || aiGovernanceSettings.assistant_enabled === false} onChange={(event) => {
