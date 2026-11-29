@@ -10,7 +10,7 @@ export type AiGovernance = {
 const DEFAULTS: AiGovernance = {
   assistant_enabled: true,
   external_provider_enabled: false,
-  allowed_roles: ["visitor", "parent", "student", "teacher", "admin"],
+  allowed_roles: ["visitor", "parent", "student", "teacher", "staff", "admin"],
   capabilities: [
     "answer_questions",
     "explain_lessons",
