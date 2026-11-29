@@ -43,6 +43,8 @@ The Website Manager includes a visual section builder for **Managed page** recor
 
 The builder accepts plain text and HTTPS images / HTTPS or internal RESA links only. It does not execute pasted HTML or scripts. A page can contain up to 40 sections. If no visual sections are saved, the existing title, summary and plain-text body presentation remains in use.
 
+To build the public homepage, create a **Managed page** with the slug `home`, choose the RESA Welcome template or build your own sections, then publish it. A published `home` page with visual sections replaces the standard homepage. Unpublishing the page restores the standard RESA homepage; the previous homepage is not deleted.
+
 Disabling the master visual builder or Website Builder prevents further visual section changes at the database level. Already-published pages remain visible. Traditional CMS text editing remains available, and no page content is deleted by switching the builder off.
 
 ## Portal dashboard layout
