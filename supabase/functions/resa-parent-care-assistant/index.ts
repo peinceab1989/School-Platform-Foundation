@@ -172,7 +172,7 @@ Deno.serve(async (req: Request) => {
     if (claimError) throw claimError;
     if (claimed !== true) return reply(200, { status: "not_processed" }, origin);
 
-    const responseBody = "Automated RESA AI reply: " + resolved.answer;
+    const responseBody = "Automated RESA reply: " + resolved.answer;
     const { data: responseMessage, error: responseError } = await service
       .from("resa_chat_messages")
       .insert({
