@@ -90,6 +90,6 @@ export function resolveParentCareReply(question: string): ParentCareReply {
   return {
     topic: "needs_human",
     escalated: true,
-    answer: "Thank you for contacting RESA. I do not have an approved automated answer for this request. Your message is visible to the school team for human follow-up. Customer Care's published human availability is Monday to Friday, 8:00 a.m. to 4:00 p.m. Lagos time. For urgent child-safety or medical concerns, contact the school directly or the appropriate emergency service. This automated reply cannot change attendance, fees, results, permissions or student records.",
+    answer: "Thank you for contacting RESA. I do not have an approved automated answer for this request. Your message is visible to the school team for human follow-up. Please check the official website for the current published human Customer Care hours. For urgent child-safety or medical concerns, contact the school directly or the appropriate emergency service. This automated reply cannot change attendance, fees, results, permissions or student records.",
   };
 }
