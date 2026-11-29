@@ -48,12 +48,14 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
   const [item, setItem] = useState<ManagedContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [latestUpdates, setLatestUpdates] = useState<ManagedContent[]>([]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setItem(null);
     setFailed(false);
+    setLatestUpdates([]);
     if (!hasSupabaseConfig) {
       setFailed(true);
       setLoading(false);
@@ -67,6 +69,15 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
         });
         if (error) throw error;
         if (active) setItem((data?.[0] ?? null) as ManagedContent | null);
+        if (slug === "home") {
+          const { data: feed, error: feedError } = await (getSupabaseClient() as any).rpc("get_resa_website_content_v2", {
+            p_content_type: null,
+            p_slug: null,
+          });
+          if (!feedError && active) {
+            setLatestUpdates(((feed ?? []) as ManagedContent[]).filter((entry) => entry.content_type !== "page").slice(0, 3));
+          }
+        }
       } catch (error) {
         console.error("Unable to load managed RESA page:", error);
         if (active) setFailed(true);
@@ -121,6 +132,13 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
                 {pageSections.length > 0
                   ? <div className="mt-7"><ResaPageLayoutPreview sections={pageSections} /></div>
                   : item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
+                {slug === "home" && latestUpdates.length > 0 && <section className="mt-12 border-t border-[#e7e1d3] pt-8">
+                  <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98782c]">Stay informed</p><h2 className="mt-2 text-2xl font-extrabold text-[#215641]">Latest RESA News & Updates</h2></div>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{latestUpdates.map((entry) => <article key={entry.slug} className="overflow-hidden rounded-2xl border border-[#e2dece] bg-white shadow-sm">
+                    {entry.image_url?.startsWith("https://") && <img src={entry.image_url} alt={entry.image_alt || entry.title} loading="lazy" className="h-40 w-full object-cover"/>}
+                    <div className="p-4"><p className="text-xs font-bold capitalize text-[#98782c]">{entry.content_type.replace(/_/g," ")}</p><h3 className="mt-2 text-base font-bold text-[#215641]">{entry.title}</h3>{entry.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{entry.summary}</p>}<Link href={"/updates/"+encodeURIComponent(entry.slug)} className="mt-4 inline-flex text-sm font-bold text-[#245b40]">Read update →</Link></div>
+                  </article>)}</div>
+                </section>}
                 <Link href="/" className="mt-9 inline-flex rounded-xl border border-[#245b40] px-4 py-3 text-sm font-bold text-[#245b40] hover:bg-[#f1f5ef]">Back to RESA home</Link>
               </div>
             </>
