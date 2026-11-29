@@ -70,7 +70,7 @@ begin
     return false;
   end if;
 
-  insert into public.resa_parent_care_ai_responses (
+  insert into public.resa_parent_care_ai_responses as current_response (
     school_id, conversation_id, source_message_id, parent_user_id,
     responder_admin_id, response_topic, status, created_at
   ) values (
@@ -82,7 +82,7 @@ begin
         response_topic = excluded.response_topic,
         created_at = now(),
         completed_at = null
-    where public.resa_parent_care_ai_responses.status = 'failed';
+    where current_response.status = 'failed';
 
   return found;
 end;
