@@ -174,7 +174,7 @@ Deno.serve(async (req: Request) => {
     }
     // Load only approved public school profile fields. Never load student,
     // parent, staff, finance, attendance or assessment records into general AI context.
-    const schoolKnowledge: PublicSchoolKnowledge = { name: "RHEMA EXPLOITS SCIENCE ACADEMY INT’L" };
+    const schoolKnowledge: PublicSchoolKnowledge = { name: "RHEMA EXPLOITS SCIENCE ACADEMY INT’L", website: PRIMARY_ORIGIN + "/" };
     const { data: publicProfile, error: publicProfileError } = await controlClient
       .from("school_settings")
       .select("motto,address,phone,email,whatsapp_phone,admissions_phone")
