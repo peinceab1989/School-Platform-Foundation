@@ -26,7 +26,7 @@ export function isWithinHumanAvailabilityWindow(
   if (schedule.availability_enabled !== true || !Array.isArray(schedule.availability_days)) return null;
   const start = typeof schedule.availability_start === "string" ? schedule.availability_start.slice(0, 5) : "";
   const end = typeof schedule.availability_end === "string" ? schedule.availability_end.slice(0, 5) : "";
-  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!timePattern.test(start) || !timePattern.test(end)) return null;
   const [startHour, startMinute] = start.split(":").map(Number);
   const [endHour, endMinute] = end.split(":").map(Number);
