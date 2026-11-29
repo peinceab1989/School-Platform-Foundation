@@ -7,7 +7,7 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SCHOOL_ID = "469a9ed9-8e6c-45b8-a76c-89536adb1d3d";
 const PRIMARY_ORIGIN = "https://school-platform-foundation.pages.dev";
-const PREVIEW_ORIGIN = /^https:\/\/[a-f0-9]{8,40}\.school-platform-foundation\.pages\.dev$/i;
+const PREVIEW_ORIGIN = /^https:\/\/(?:[a-f0-9]{8,40}|[a-z0-9]+(?:-[a-z0-9]+)*)\.school-platform-foundation\.pages\.dev$/i;
 
 const headers = (origin: string | null) => ({
   ...(origin && (origin === PRIMARY_ORIGIN || PREVIEW_ORIGIN.test(origin))
