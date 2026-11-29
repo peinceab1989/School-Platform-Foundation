@@ -11,7 +11,7 @@ async function hmac(secret: string, message: Uint8Array<ArrayBuffer>): Promise<s
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", key, message));
 }
-async function verifySignature(raw: Uint8Array, request: Request, signingSecrets: string[]): Promise<boolean> {
+async function verifySignature(raw: Uint8Array<ArrayBuffer>, request: Request, signingSecrets: string[]): Promise<boolean> {
   const modern = request.headers.get("paystack-signature");
   if (modern) {
     if (!signingSecrets.length) return false;
