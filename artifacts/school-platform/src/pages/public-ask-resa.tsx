@@ -1,8 +1,10 @@
 import { Link } from "wouter";
+import { PublicLayout } from "@/components/public-site";
 import { Bot, MessageCircle, ShieldCheck } from "lucide-react";
 
 export default function PublicAskResaPage() {
   return (
+    <PublicLayout>
     <main className="min-h-screen bg-[#f4f7f1] px-4 py-10 text-slate-900">
       <section className="mx-auto max-w-3xl rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-10">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-950 text-white">
@@ -34,5 +36,6 @@ export default function PublicAskResaPage() {
         <Link href="/contact" className="mt-4 inline-flex rounded-lg bg-emerald-950 px-5 py-3 text-sm font-bold text-white">Visit RESA Contact</Link>
       </section>
     </main>
+    </PublicLayout>
   );
 }
