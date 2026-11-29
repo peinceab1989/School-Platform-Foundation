@@ -32,3 +32,26 @@ Deno.test("Ask RESA explains RESA Drive safe upload visibility", () => {
   assertEquals(answer.includes("Administrators only"), true);
   assertEquals(answer.includes("Preview or Download"), true);
 });
+
+
+Deno.test("Ask RESA uses verified public school profile for contact questions", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "What is the school address and admissions phone?" }], {
+    name: "RHEMA EXPLOITS SCIENCE ACADEMY INT’L",
+    address: "1 Smiling George Way, Benin City, Nigeria",
+    admissionsPhone: "08052159511",
+  });
+  assertEquals(answer.includes("1 Smiling George Way"), true);
+  assertEquals(answer.includes("08052159511"), true);
+});
+
+Deno.test("Ask RESA explains student ID card workflow", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How do I print a student ID card?" }]);
+  assertEquals(answer.includes("Student ID Cards"), true);
+  assertEquals(answer.includes("preview"), true);
+});
+
+Deno.test("Ask RESA explains CBT publishing workflow", () => {
+  const answer = localFaqAnswer([{ role: "user", content: "How can a teacher publish a CBT exam?" }]);
+  assertEquals(answer.includes("Examinations"), true);
+  assertEquals(answer.includes("Student CBT"), true);
+});
