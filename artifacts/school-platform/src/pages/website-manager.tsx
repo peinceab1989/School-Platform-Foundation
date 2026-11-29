@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Eye, FilePlus2, Globe2, History, ImagePlus, Newspaper, Pencil, RefreshCw, Save, ShieldCheck, UploadCloud } from "lucide-react";
 import { Link } from "wouter";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import ResaPageLayoutBuilder, { type ResaPageSection } from "@/components/resa-page-layout-builder";
+import ResaPageLayoutBuilder, { normaliseResaPageSections, validateResaPageSections, type ResaPageSection } from "@/components/resa-page-layout-builder";
 
 type ContentType = "news" | "announcement" | "event" | "admissions" | "gallery" | "page";
 type WebsiteContent = {
@@ -134,7 +134,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
       summary: item.summary ?? "", body: item.body ?? "", image_url: item.image_url ?? "",
       image_alt: item.image_alt ?? "", video_url: item.video_url ?? "", seo_title: item.seo_title ?? "", seo_description: item.seo_description ?? "", published_at: toLocalInput(item.published_at),
       expires_at: toLocalInput(item.expires_at), sort_order: String(item.sort_order ?? 0),
-      layout_blocks: Array.isArray(item.page_layout) ? item.page_layout as ResaPageSection[] : [],
+      layout_blocks: normaliseResaPageSections(item.page_layout),
     });
     setError("");
     setNotice("");
@@ -199,6 +199,8 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     setNotice("");
     const title = draft.title.trim();
     const slug = makeSlug(draft.slug);
+    const layoutError = draft.content_type === "page" ? validateResaPageSections(draft.layout_blocks) : null;
+    if (layoutError) { setError(layoutError); return; }
     if (!title) { setError("Enter a title before saving."); return; }
     if (!slug) { setError("Enter a valid page slug."); return; }
     if (draft.video_url.trim()) {
@@ -286,7 +288,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
         published_at: snapshot.published_at ?? null,
         expires_at: snapshot.expires_at ?? null,
         sort_order: Number(snapshot.sort_order ?? 0),
-        page_layout: Array.isArray(snapshot.page_layout) ? snapshot.page_layout.slice(0, 40) : [],
+        page_layout: normaliseResaPageSections(snapshot.page_layout),
         updated_at: new Date().toISOString(),
       };
       const db = getSupabaseClient() as any;
