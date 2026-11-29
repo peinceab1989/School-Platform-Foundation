@@ -21,11 +21,9 @@ begin
 end;
 $$;
 
--- Prevent the same unsafe privileges from silently returning on newly created
--- tables, regardless of whether Supabase migrations run as postgres or
--- supabase_admin.
+-- Production migrations run as postgres. Remove these grants from future
+-- tables created by that role as well. Supabase-managed objects created under
+-- supabase_admin retain provider-managed defaults; this migration deliberately
+-- does not attempt to change privileges for a role postgres is not a member of.
 alter default privileges for role postgres in schema public
-  revoke truncate, trigger, references on tables from anon, authenticated;
-
-alter default privileges for role supabase_admin in schema public
   revoke truncate, trigger, references on tables from anon, authenticated;
