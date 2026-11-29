@@ -189,6 +189,8 @@ const ADMIN_SCHOOL_PATHS = [
   '/drive',
   '/resa-drive',
   '/publication-centre',
+  '/website-manager',
+  '/visual-design-studio',
   '/portal-layout-studio',
   '/staff-attendance',
   '/biometric-attendance',
