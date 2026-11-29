@@ -171,3 +171,46 @@ No production database changes were made during this follow-up. No Supabase deve
   - 30 authenticated-executable SECURITY DEFINER functions remain. Review each function's caller authorisation and grants individually; advisor warnings alone do not prove exploitability.
   - Auth leaked-password protection remains disabled. Enable only after a controlled signup/password-reset compatibility test and approval of the Auth setting change.
 - No advisor remediation was applied to production.
+
+
+## 10. Live production audit reconciliation — 29 November 2026
+
+This section supersedes older implementation-state statements above where they conflict with the current live database. The earlier observations remain useful historical context, but they are no longer an accurate description of the current functions.
+
+### Confirmed remediations
+
+- **Teacher student-record access:** `can_access_student_record` now requires an active teacher membership, active staff record, active student, active enrolment, an explicitly current academic session, and a matching class/session assignment. The production migration `20261129101000_require_current_session_teacher_student_access` is recorded as version `20261129101534`. The live function retains active administrator, student-self and linked-parent branches.
+- **Parent revocation checks:** `parent_can_access_guardian` and `parent_can_access_student` now require the exact active parent portal account, active parent membership, enabled guardian portal, and (for student access) active parent-child portal link and active student. Current aggregate checks found zero mismatches among active parent accounts for these required flags.
+- **Fee-payment idempotency:** the live `record_verified_school_fee_payment` RPC now requires an idempotency key, validates the active administrator, amount, payment method and fee assignment, and returns the original payment/receipt for a matching retry. The table has unique indexes on `(school_id, idempotency_key)` and on `(school_id, student_fee_assignment_id, lower(btrim(reference_number))` for non-empty references. Concurrency acceptance tests are still required; do not enable live gateway processing solely on this inspection.
+- **RLS policy evaluation:** 13 targeted policies now evaluate `auth.uid()` as a scalar subquery. Supabase no longer reports the prior `auth_rls_initplan` performance warning for those policies. Migration version `20261129100949` is recorded.
+- **Attendance checkpoint FK indexes:** three partial indexes now cover the optional student, staff and acknowledged-by foreign keys on `attendance_checkpoint_alerts`. Migration version `20261129101111` is recorded.
+- **Form-teacher policy role scope:** six form-teacher/attendance policies are explicitly restricted to `authenticated`; their row predicates remain unchanged. Migration version `20261129101409` is recorded.
+
+### Current safeguards and service status
+
+- `school_settings.notify_parents_on_student_absence` remains **false**.
+- Engine Room capabilities `parent_customer_care` and `attendance_parent_follow_up` remain disabled.
+- External AI provider use remains disabled; autonomous action execution remains disabled.
+- The parent-care trigger is an attendance-linked conversation bridge with a transparent automated acknowledgement. It is **not** a generative, after-hours AI customer-care agent. A parent-facing generative response service has not been implemented or accepted.
+- Public Ask RESA is mounted globally on the public site. The separate visitor Customer Care flow works without a portal account and uses server-side rate limiting, token-based conversation access and active-admin checks. Private parent/staff chat remains authenticated.
+- No SMS, WhatsApp or paid AI provider has been enabled. Human Customer Care hours remain Monday–Friday, 08:00–16:00 Lagos time.
+
+### Remaining Supabase advisor findings
+
+- 9 RLS-enabled tables without client policies are currently denied direct `anon` and `authenticated` table grants; keep them service-only unless a specific client use case is reviewed.
+- 5 anonymous-executable SECURITY DEFINER functions are intentional public website lookups for customer-care availability, published announcements/content and a whitelist of public module flags. They have an empty search path and return only public information; preserve the public widget's required access.
+- 35 authenticated-executable SECURITY DEFINER functions remain in the advisor report. Critical sampled functions use an empty search path and contain role/owner/parent-link checks, but the full function-by-function review is not complete.
+- `pg_net` remains installed in the `public` schema. Relocation requires dependency review.
+- Supabase Auth compromised-password protection remains disabled and requires an authorised dashboard setting change plus signup/reset compatibility testing.
+- Performance advisor still reports 81 unindexed foreign keys, 137 multiple-permissive-policy warnings, and 432 unused-index notices. These are not all confirmed vulnerabilities. Do not add 81 indexes or drop 432 indexes blindly; prioritise with table size, query plans, usage and workload evidence.
+
+### Outstanding release gates
+
+1. Complete table-by-table teacher access separation for sensitive student, pastoral, financial and historical categories.
+2. Review the assigned-teacher child-collection `manual_verified` fallback with school safeguarding leadership; it currently relies on staff identity and a written verification note without mandatory second-person approval.
+3. Run isolated parent revocation, teacher positive/negative, payment concurrency, child-collection and role-matrix tests in a disposable staging/restore environment.
+4. Complete real proprietor, administrator, teacher and parent acceptance, including Android push delivery and replies.
+5. Implement and accept the wider after-hours parent-care assistant only within the Engine Room's local/free-first constraints, with human handoff for unknown, sensitive or consequential matters.
+6. Verify the final canonical Cloudflare deployment and device-level acceptance after all remaining changes.
+
+**Release disposition remains NO-GO for full school handover until these gates are completed.** No real-parent notification setting, external provider, payment gateway or autonomous action was enabled by this audit.
