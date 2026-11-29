@@ -1801,7 +1801,7 @@ function NexusDashboard({
                   </div>
                   <div style={{ padding: 12, borderRadius: 8, background: "#fff9e8", border: "1px solid #e5c66b", color: "#614b12", fontSize: 13, lineHeight: 1.55 }}>
                     <strong>General protected operations remain disabled.</strong>
-                    <p style={{ margin: "5px 0 0" }}>Autonomous action execution remains OFF. Publishing, general message sending, financial operations, permission changes, student-record changes, deletions and school-setting changes still require separately authorised server-side tools and human approval. The separate parent-care switch can send only approved local FAQ replies within verified parent Customer Care conversations; it cannot perform those protected operations.</p>
+                    <p style={{ margin: "5px 0 0" }}>Autonomous action execution remains OFF. Publishing, general message sending, financial operations, permission changes, student-record changes, deletions and school-setting changes still require separately authorised server-side tools and human approval. The separate parent-care switch is an explicit proprietor pre-approval for only approved local FAQ replies within verified parent Customer Care conversations; all other message sending and protected operations remain human-approval gated.</p>
                   </div>
                   {busyModule === "resa_ai_platform" && <p role="status">Saving AI governance policy…</p>}
                 </div>
