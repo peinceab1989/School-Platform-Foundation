@@ -79,6 +79,16 @@ begin
         (c.participant_one = p_parent_user_id and c.participant_two = p_responder_admin_id)
         or (c.participant_two = p_parent_user_id and c.participant_one = p_responder_admin_id)
       )
+      and exists (
+        select 1 from public.school_memberships pm
+        where pm.school_id = p_school_id and pm.user_id = p_parent_user_id
+          and pm.role = 'parent' and pm.status = 'active'
+      )
+      and exists (
+        select 1 from public.school_memberships am
+        where am.school_id = p_school_id and am.user_id = p_responder_admin_id
+          and am.role = 'admin' and am.status = 'active'
+      )
   ) then
     return false;
   end if;
