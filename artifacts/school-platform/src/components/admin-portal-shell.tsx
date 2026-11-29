@@ -5,11 +5,12 @@ import {
   ClipboardCheck, CalendarDays, FileText, ClipboardList, Sparkles,
   MessageSquare, Bell, Megaphone, BriefcaseBusiness, ChartNoAxesCombined,
   Settings, Database, Video, ShieldCheck, Menu, X, LogOut, ChevronRight, ChevronDown,
-  MessageCircle, Wallet, Wrench, BellRing, Fingerprint,
+  MessageCircle, Wallet, Wrench, BellRing, Fingerprint, Palette,
 } from "lucide-react";
 import UnreadMessageBadge from "@/components/unread-message-badge";
 import ProfilePhotoCard from "@/components/profile-photo-card";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useResaVisualTheme, resaThemeStyle } from "@/lib/resa-visual-theme";
 
 type Props = {
   children: ReactNode;
@@ -56,6 +57,7 @@ const groups = [
     ["Admissions & Applications", "/admissions-management", FileText],
     ["External CBT Candidates", "/external-cbt-management", ClipboardList],
     ["Publication Centre", "/publication-centre", ShieldCheck],
+    ["Visual Design Studio", "/visual-design-studio", Palette],
     ["CCTV & Monitoring", "/school-cctv", Video],
     ["School Settings", "/school-settings", Settings],
     ["Technical Operations", "/technical-operations", Wrench],
@@ -72,6 +74,7 @@ const pageNames = groups.flatMap(group => group.items).reduce<Record<string,stri
 
 export default function AdminPortalShell({ children, schoolId, schoolName, email, userId, onSignOut }: Props) {
   const [location] = useLocation();
+  const visualTheme = useResaVisualTheme("portal");
   const [open, setOpen] = useState(false);
   const [administratorName, setAdministratorName] = useState("");
   const activeGroup = groups.find(group => group.items.some(item => item[1] === location))?.label || "MAIN";
@@ -137,7 +140,7 @@ export default function AdminPortalShell({ children, schoolId, schoolName, email
   const visibleName = administratorName || (email ? email.split("@")[0].replace(/[._-]+/g, " ") : "Administrator");
   const initials = visibleName.split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]).join("").toUpperCase() || "AD";
 
-  return <div className="resa-portal">
+  return <div className="resa-portal" style={resaThemeStyle(visualTheme)}>
     <aside className="resa-sidebar-desktop">{navigation()}</aside>
     {open && <div className="resa-mobile-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <aside className="resa-sidebar-mobile">{navigation(true)}</aside>
