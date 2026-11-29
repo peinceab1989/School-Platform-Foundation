@@ -16,6 +16,43 @@ const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2
 const label = "block text-xs font-bold text-slate-700";
 const newId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `section-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+export function normaliseResaPageSections(input: unknown): ResaPageSection[] {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 40).flatMap((raw, index) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const item = raw as Record<string, unknown>;
+    const type = (["hero", "text", "image", "cta"].includes(String(item.type)) ? String(item.type) : "text") as ResaPageSectionType;
+    const value = (key: string, max: number) => typeof item[key] === "string" ? (item[key] as string).slice(0, max) : "";
+    return [{
+      id: value("id", 100) || `section-${index + 1}`,
+      type,
+      title: value("title", 160),
+      body: value("body", 4000),
+      imageUrl: value("imageUrl", 2048),
+      imageAlt: value("imageAlt", 180),
+      buttonLabel: value("buttonLabel", 60),
+      buttonUrl: value("buttonUrl", 500),
+    }];
+  });
+}
+
+export function validateResaPageSections(sections: ResaPageSection[]): string | null {
+  if (sections.length > 40) return "A page can contain no more than 40 sections.";
+  for (const section of sections) {
+    if (section.imageUrl.trim()) {
+      try { if (new URL(section.imageUrl.trim()).protocol !== "https:") throw new Error(); }
+      catch { return "Section image URLs must be valid HTTPS addresses."; }
+    }
+    if (section.buttonUrl.trim()) {
+      const value = section.buttonUrl.trim();
+      if (value.startsWith("/") && !value.startsWith("//")) continue;
+      try { if (new URL(value).protocol !== "https:") throw new Error(); }
+      catch { return "Section buttons must link to a RESA page path or a valid HTTPS address."; }
+    }
+  }
+  return null;
+}
+
 export function makeResaPageSection(type: ResaPageSectionType): ResaPageSection {
   const defaults: Record<ResaPageSectionType, Omit<ResaPageSection, "id" | "type">> = {
     hero: { title: "Your page headline", body: "Introduce your school or this page in a few clear sentences.", imageUrl: "", imageAlt: "", buttonLabel: "Learn more", buttonUrl: "/about" },
