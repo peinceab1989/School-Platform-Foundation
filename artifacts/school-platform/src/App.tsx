@@ -1796,7 +1796,7 @@ function NexusDashboard({
                           void saveAiGovernance({ parent_customer_care_auto_reply_enabled: enabled });
                         }}
                       />
-                      <span><strong>Allow local automated replies to verified parents</strong><span style={{ display: "block", fontSize: 12, marginTop: 3 }}>OFF by default. Requires the Parent & Customer Care capability and parent role permission above. Uses only RESA's approved local help library; unknown, urgent, attendance, academic-record and sensitive questions are handed to school staff. No paid AI provider, SMS or WhatsApp is used.</span></span>
+                      <span><strong>Allow local automated replies to verified parents</strong><span style={{ display: "block", fontSize: 12, marginTop: 3 }}>OFF by default. Requires the Parent & Customer Care capability and parent role permission above. Runs only outside published human Customer Care hours; during human hours messages remain for staff. Uses only RESA's approved local help library; unknown, urgent, attendance, academic-record and sensitive questions are handed to school staff. No paid AI provider, SMS or WhatsApp is used.</span></span>
                     </label>
                   </div>
                   <div style={{ padding: 12, borderRadius: 8, background: "#fff9e8", border: "1px solid #e5c66b", color: "#614b12", fontSize: 13, lineHeight: 1.55 }}>
