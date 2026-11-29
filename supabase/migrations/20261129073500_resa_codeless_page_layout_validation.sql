@@ -12,10 +12,10 @@ declare
   v_button_url text;
   v_key text;
 begin
-  if p_layout is null
-     or jsonb_typeof(p_layout) <> 'array'
-     or jsonb_array_length(p_layout) > 40
-     or pg_column_size(p_layout) > 200000 then
+  if p_layout is null or jsonb_typeof(p_layout) <> 'array' then
+    return false;
+  end if;
+  if jsonb_array_length(p_layout) > 40 or pg_column_size(p_layout) > 200000 then
     return false;
   end if;
 
@@ -34,7 +34,7 @@ begin
     end loop;
 
     v_type := v_section ->> 'type';
-    if v_type not in ('hero','text','image','cta') then return false; end if;
+    if v_type is null or v_type not in ('hero','text','image','cta') then return false; end if;
     if length(coalesce(v_section ->> 'id','')) > 100
        or length(coalesce(v_section ->> 'title','')) > 160
        or length(coalesce(v_section ->> 'body','')) > 4000
