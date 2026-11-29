@@ -38,6 +38,27 @@ drop policy if exists "teachers can create assigned class term result drafts"
   on public.student_term_results;
 drop policy if exists "teachers can update assigned class term result drafts"
   on public.student_term_results;
+drop policy if exists "teachers can read assigned class term results"
+  on public.student_term_results;
+
+create policy "teachers can read assigned class term results"
+on public.student_term_results
+for select to authenticated
+using (
+  public.has_school_role(school_id, array['teacher']::public.school_role[])
+  and exists (
+    select 1
+    from public.teacher_assignments ta
+    join public.staff st
+      on st.id = ta.staff_id
+     and st.school_id = ta.school_id
+    where ta.school_id = student_term_results.school_id
+      and ta.class_id = student_term_results.class_id
+      and ta.academic_session_id = student_term_results.academic_session_id
+      and st.user_id = (select auth.uid())
+      and st.status = 'active'
+  )
+);
 
 -- Guard the retained policy definitions so future edits cannot silently
 -- reintroduce the weaker legacy alternatives.
