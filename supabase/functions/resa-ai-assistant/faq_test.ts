@@ -9,6 +9,6 @@ Deno.test("Ask RESA explains the school identity in local mode", () => {
 
 Deno.test("Ask RESA explains its available local capabilities", () => {
   const answer = localFaqAnswer([{ role: "user", content: "What can you do?" }]);
-  assertEquals(answer.includes("public school information"), true);
+  assertEquals(answer.includes("verified school FAQs"), true);
   assertEquals(answer.includes("cannot access private student records"), true);
 });
