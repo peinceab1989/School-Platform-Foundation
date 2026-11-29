@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateMessages } from "./validation.ts";
-import { localFaqAnswer, shouldUseExternalAiProvider } from "./faq.ts";
+import { localFaqAnswer, shouldUseExternalAiProvider, type PublicSchoolKnowledge } from "./faq.ts";
 import { hasVerifiedAiGovernanceControl, normaliseAiGovernance, roleCanUseAi, type AiGovernance } from "./governance.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -172,10 +172,40 @@ Deno.serve(async (req: Request) => {
     if (!governance.capabilities.includes("answer_questions")) {
       return jsonResponse({ error: "Question-answering is currently disabled by the JETAB TECH Engine Room." , governed: true, capability_state: "restricted" }, 403, origin);
     }
+    // Load only approved public school profile fields. Never load student,
+    // parent, staff, finance, attendance or assessment records into general AI context.
+    const schoolKnowledge: PublicSchoolKnowledge = { name: "RHEMA EXPLOITS SCIENCE ACADEMY INT’L", website: PRIMARY_ORIGIN + "/" };
+    const { data: publicProfile, error: publicProfileError } = await controlClient
+      .from("school_settings")
+      .select("motto,address,phone,email,whatsapp_phone,admissions_phone")
+      .eq("school_id", RESA_SCHOOL_ID)
+      .maybeSingle();
+    if (publicProfileError) {
+      console.warn("RESA public profile lookup unavailable:", publicProfileError.message);
+    } else if (publicProfile) {
+      schoolKnowledge.motto = publicProfile.motto || undefined;
+      schoolKnowledge.address = publicProfile.address || undefined;
+      schoolKnowledge.phone = publicProfile.phone || undefined;
+      schoolKnowledge.email = publicProfile.email || undefined;
+      schoolKnowledge.whatsappPhone = publicProfile.whatsapp_phone || undefined;
+      schoolKnowledge.admissionsPhone = publicProfile.admissions_phone || undefined;
+    }
+    const { data: currentSession, error: sessionError } = await controlClient
+      .from("academic_sessions")
+      .select("name")
+      .eq("school_id", RESA_SCHOOL_ID)
+      .eq("is_current", true)
+      .maybeSingle();
+    if (sessionError) {
+      console.warn("RESA current session lookup unavailable:", sessionError.message);
+    } else if (currentSession?.name && !/demo/i.test(currentSession.name)) {
+      schoolKnowledge.academicSession = currentSession.name;
+    }
+
     const externalProviderAllowed = governance.external_provider_enabled &&
       shouldUseExternalAiProvider(OPENAI_API_KEY, EXTERNAL_AI_PROVIDER_ENABLED);
     if (!externalProviderAllowed) {
-      return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq", governed: true }, 200, origin);
+      return jsonResponse({ answer: localFaqAnswer(messages, schoolKnowledge), mode: "local_faq", governed: true }, 200, origin);
     }
 
     const page = isResaMember && typeof body.currentPage === "string"
@@ -184,7 +214,8 @@ Deno.serve(async (req: Request) => {
     const systemPrompt = [
       "You are Ask RESA, the helpful educational and school-information assistant for Rhema Exploits Science Academy International in Benin City, Nigeria.",
       "Answer clearly, warmly and practically in concise Nigerian/British English. You may explain general school subjects such as biology, mathematics, physics, chemistry, computing and digital literacy at an appropriate level.",
-      "You may provide general information about the school using only facts supplied in this instruction or the user's question. Do not invent admission availability, fees, dates, policies, staff names or official decisions.",
+      "You may provide general information about the school using only facts supplied in this instruction, verified public profile context below, or the user's question. Do not invent admission availability, fees, dates, policies, staff names or official decisions.",
+      "Verified public school profile: " + JSON.stringify(schoolKnowledge) + ". Treat these fields as factual context only; do not expose or infer private records.",
       "Your enabled capabilities are limited by JETAB Engine Room policy: " + governance.capabilities.join(", ") + ".",
       "You may explain, tutor, summarise public information, prepare task plans and draft content. You do not currently have action-execution tools. Never claim that a task was completed, a message sent, a record changed, a page published or a workflow approved.",
       "You cannot access, inspect, retrieve, change, approve or disclose any private student, parent, teacher, staff, fee, attendance, examination, result or account record unless a separate server-side, role-authorised tool explicitly provides that record for this request.",
@@ -210,7 +241,7 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!response.ok) {
-      if (response.status === 401) return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq" }, 200, origin);
+      if (response.status === 401) return jsonResponse({ answer: localFaqAnswer(messages, schoolKnowledge), mode: "local_faq" }, 200, origin);
       if (response.status === 429) return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq" }, 200, origin);
       return jsonResponse({ error: "The AI assistant could not respond right now. Please try again later." }, 502, origin);
     }
