@@ -47,6 +47,31 @@ To build the public homepage, create a **Managed page** with the slug `home`, ch
 
 Disabling the master visual builder or Website Builder prevents further visual section changes at the database level. Already-published pages remain visible. Traditional CMS text editing remains available, and no page content is deleted by switching the builder off.
 
+## RESA AI Beaut and picture sliders
+
+The Website Manager includes **RESA AI Beaut**, a guided design companion for administrators.
+
+- It can prepare no-code Welcome, About and Admissions page drafts from short instructions.
+- It can insert a picture-slider section when the instruction asks for a slider, slideshow or rotating gallery.
+- The companion can answer general school and portal questions through the existing RESA assistant endpoint.
+- Generated layouts are drafts only. Administrators must review wording, upload approved school photographs, save, preview and publish separately.
+- The built-in page templates do not require a paid AI provider. Advanced conversational AI replies depend on the existing proprietor/system-controlled external AI provider configuration and may incur provider charges. Keep that provider disabled if the school requires a strictly zero-cost setup.
+
+### Picture slider
+
+1. Enable Master Visual Builder and Website Builder.
+2. Open Website Manager and edit a Managed page.
+3. In the visual page builder, add **Picture slider**.
+4. Upload 2–8 approved school images or enter HTTPS image URLs. Add useful alt text and short captions.
+5. Preview the page. The slider changes pictures in one fixed display area, supports previous/next controls and position dots, and pauses while a visitor hovers or focuses it.
+6. Save as a draft first. Publish only after reviewing the public page.
+
+The slider is responsive, uses lazy loading for inactive images and respects the visitor's reduced-motion preference. Use compressed images for faster mobile loading. Do not upload student photographs without the school's required consent.
+
+### Modern visual effects
+
+The visual experience adds restrained depth, soft 3D hover treatment and subtle entrance motion. Effects are decorative and must not be used to hide essential information or controls. Reduced-motion preferences disable the motion effects.
+
 ## Portal dashboard layout
 
 The **Portal Layout Studio** is available from the administrator navigation. It lets an authorised administrator show or hide administrator dashboard shortcuts and reorder shortcuts within their existing groups. Hidden shortcuts remain available from the normal portal navigation. It does not disable modules, alter user permissions or delete school data.

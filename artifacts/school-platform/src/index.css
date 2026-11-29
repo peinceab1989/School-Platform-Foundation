@@ -672,3 +672,37 @@ body { background: var(--resa-page); color: var(--resa-ink); font-family: Inter,
 .resa-portal .resa-nav-group-toggle.has-active { color: var(--resa-theme-primary, #245b40); }
 .resa-portal .resa-school-dot { background: var(--resa-theme-accent, #d8b765); }
 .resa-portal .resa-sidebar-brand img { border-radius: var(--resa-theme-radius, 12px); }
+
+
+/* RESA Visual Experience: restrained depth, motion and reduced-motion support. */
+.resa-showcase-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  isolation: isolate;
+  transition: transform 650ms cubic-bezier(.2,.75,.25,1), box-shadow 650ms ease;
+}
+.resa-showcase-3d:hover {
+  transform: perspective(1200px) rotateX(.65deg) rotateY(-.55deg) translateY(-2px);
+  box-shadow: 0 28px 70px rgba(15, 23, 42, .24);
+}
+.resa-showcase-3d img { backface-visibility: hidden; }
+.resa-visual-card {
+  transform: translateZ(0);
+  transition: transform 420ms cubic-bezier(.2,.75,.25,1), box-shadow 420ms ease;
+}
+.resa-visual-card:hover {
+  transform: perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-4px);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .12);
+}
+@keyframes resa-visual-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.resa-visual-enter { animation: resa-visual-enter 650ms cubic-bezier(.2,.75,.25,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .resa-showcase-3d, .resa-visual-card, .resa-visual-enter {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
