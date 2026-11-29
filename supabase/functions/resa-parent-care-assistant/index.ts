@@ -187,7 +187,7 @@ Deno.serve(async (req: Request) => {
       .eq("school_id", SCHOOL_ID).maybeSingle();
     if (availabilityError) throw availabilityError;
     if (!availability) return reply(200, { status: "skipped", reason: "human_schedule_unverified" }, origin);
-    const humanAvailable = isWithinHumanAvailabilityWindow(availability);
+    const humanAvailable = isWithinHumanAvailabilityWindow(availability, new Date(message.created_at));
     if (humanAvailable === null) return reply(200, { status: "skipped", reason: "human_schedule_unverified" }, origin);
     if (humanAvailable) return reply(200, { status: "human_available" }, origin);
 
