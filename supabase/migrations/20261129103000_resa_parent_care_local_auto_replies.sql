@@ -63,6 +63,26 @@ declare
   v_recent_count integer := 0;
   v_existing_status text;
 begin
+  -- Defence in depth: even the service-only claim RPC accepts only a real parent
+  -- message from the exact Customer Care conversation and its paired administrator.
+  if not exists (
+    select 1
+    from public.resa_chat_messages m
+    join public.resa_chat_conversations c on c.id = m.conversation_id
+    where m.id = p_source_message_id
+      and m.conversation_id = p_conversation_id
+      and m.school_id = p_school_id
+      and m.sender_id = p_parent_user_id
+      and c.school_id = p_school_id
+      and c.conversation_type = 'admin_support'
+      and (
+        (c.participant_one = p_parent_user_id and c.participant_two = p_responder_admin_id)
+        or (c.participant_two = p_parent_user_id and c.participant_one = p_responder_admin_id)
+      )
+  ) then
+    return false;
+  end if;
+
   -- Serialize claims per parent to enforce a persistent rate limit across Edge isolates.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_parent_user_id::text, 0)
