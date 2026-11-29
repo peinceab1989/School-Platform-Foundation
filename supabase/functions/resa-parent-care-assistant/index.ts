@@ -86,11 +86,19 @@ Deno.serve(async (req: Request) => {
 
     const { data: guardian, error: guardianError } = await service
       .from("parents_guardians")
-      .select("id")
+      .select("id,person_id")
       .eq("school_id", SCHOOL_ID).eq("id", parentAccount.parent_guardian_id)
       .eq("portal_enabled", true).maybeSingle();
     if (guardianError) throw guardianError;
     if (!guardian) return reply(403, { error: "Your verified parent portal access is not active." }, origin);
+
+    const { data: personLink, error: personLinkError } = await service
+      .from("people")
+      .select("id")
+      .eq("id", guardian.person_id).eq("school_id", SCHOOL_ID)
+      .eq("user_id", user.id).maybeSingle();
+    if (personLinkError) throw personLinkError;
+    if (!personLink) return reply(403, { error: "Your parent identity link could not be verified." }, origin);
 
     const { data: childLink, error: childLinkError } = await service
       .from("parent_student_portal_access")
