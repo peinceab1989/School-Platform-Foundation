@@ -25,8 +25,6 @@ const bank: DrillQuestion[] = [
   { id: "ss-phy-1", level: "SS / WAEC-NECO-JAMB practice", subject: "Physics", prompt: "The SI unit of force is the:", options: ["Joule", "Watt", "Newton", "Pascal"], answer: 2, explanation: "Force is measured in newtons (N).", source: "RESA starter practice bank" },
 ];
 
-const countOptions = [5, 10, 20, 30];
-
 export default function StudentPracticeDrillsPage() {
   const levels = useMemo(() => ["All levels", ...Array.from(new Set(bank.map(q => q.level)))], []);
   const [level, setLevel] = useState("All levels");
@@ -65,7 +63,7 @@ export default function StudentPracticeDrillsPage() {
 
   const startDrill = () => {
     const shuffled = [...available].sort(() => Math.random() - 0.5);
-    const count = requestedCount === "all" ? shuffled.length : Math.min(Number(requestedCount), shuffled.length);
+    const count = requestedCount === "all" ? shuffled.length : Math.min(Math.max(1, Number(requestedCount) || 1), shuffled.length);
     setQuestions(shuffled.slice(0, count));
     setAiGenerated(false);
     setGenerationNote("");
@@ -89,7 +87,7 @@ export default function StudentPracticeDrillsPage() {
     setAiBusy(true);
     setAiError(null);
     try {
-      const count = requestedCount === "all" ? 10 : Math.min(30, Math.max(1, Number(requestedCount) || 5));
+      const count = Math.min(100, Math.max(1, Number(requestedCount) || 10));
       const { data, error } = await getSupabaseClient().functions.invoke("resa-ai-practice", {
         body: { level, subject, count, topic: aiTopic.trim(), sourceText: sourceText.trim() },
       });
@@ -153,7 +151,7 @@ export default function StudentPracticeDrillsPage() {
     <section className="mx-auto max-w-3xl px-4 py-7">
       {!started && <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <h2 className="text-xl font-extrabold">Build your practice drill</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Select any available level, subject and question count. The count automatically adjusts when fewer questions are available for your selection.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Choose your level and subject, then enter the number of questions you want. The built-in bank will use all matching questions available; the public generator can create larger custom sets.</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm font-bold">Class / exam level
             <select value={level} onChange={e=>setLevel(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3 font-medium">{levels.map(v=><option key={v} value={v}>{v}</option>)}</select>
@@ -162,10 +160,9 @@ export default function StudentPracticeDrillsPage() {
             <select value={subject} onChange={e=>setSubject(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3 font-medium">{subjects.map(v=><option key={v} value={v}>{v}</option>)}</select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-bold sm:col-span-2">How many questions?
-            <select value={requestedCount} onChange={e=>setRequestedCount(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3 font-medium">
-              {countOptions.map(n=><option key={n} value={String(n)}>{n} questions{available.length < n ? ` (up to ${available.length} available)` : ""}</option>)}
-              <option value="all">All available ({available.length})</option>
-            </select>
+            <input type="number" inputMode="numeric" min={1} max={100} step={1} value={requestedCount === "all" ? String(available.length || 1) : requestedCount} onChange={e=>setRequestedCount(String(Math.min(100, Math.max(1, Number(e.target.value) || 1))))} className="rounded-xl border border-slate-300 bg-white px-3 py-3 font-medium"/>
+            <span className="text-xs font-normal text-slate-500">Enter any number from 1 to 100 per generated set. The starter bank currently has {available.length} matching question(s), so a bank-only drill will use up to that number.</span>
+            <button type="button" onClick={()=>setRequestedCount("all")} className="self-start text-xs font-bold text-emerald-800 underline">Use all {available.length} built-in questions</button>
           </label>
         </div>
         <div className="mt-5 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4 sm:p-5">
@@ -187,7 +184,7 @@ export default function StudentPracticeDrillsPage() {
             {aiBusy ? <><LoaderCircle size={18} className="animate-spin"/> Generating questions…</> : <><Sparkles size={18}/> Generate AI practice questions</>}
           </button>
           {aiError && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{aiError}</p>}
-          <p className="mt-2 text-xs leading-5 text-slate-500">Requires a signed-in RESA account. For free generation, paste lesson notes above or use notes published by your teacher. Topic-based generation requires the RESA AI provider to be configured. If it is unavailable, paste lesson notes to use the free source-based generator.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Open to visitors and RESA members. Paste lesson notes to generate a free source-based drill. Topic-only generation is available when the school AI provider is configured. Generated sets support up to 100 questions at a time.</p>
         </div>
         <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950"><strong>{available.length}</strong> question(s) currently available for this selection. Questions are shuffled for each drill.</div>
         <button type="button" onClick={startDrill} disabled={!available.length} className="mt-5 w-full rounded-xl bg-emerald-900 px-5 py-3.5 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">Start optional practice drill</button>
