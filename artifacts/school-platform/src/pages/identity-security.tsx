@@ -49,6 +49,7 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
   const [renameValue, setRenameValue] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [passkeysEnabled, setPasskeysEnabled] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -79,8 +80,11 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
       setPasskeys(nextPasskeys);
       setIdentities(nextIdentities);
       setEvents((eventResult.data ?? []) as AttendanceEvent[]);
+      const passkeyFeatureDisabled = Boolean(passkeyResult.error && /passkey_disabled/i.test(errorText(passkeyResult.error)));
+      setPasskeysEnabled(!passkeyFeatureDisabled);
       if (passkeyResult.error) {
         const details = errorText(passkeyResult.error);
+        if (/passkey_disabled/i.test(details)) setPasskeysEnabled(false);
         setError(/passkey_disabled/i.test(details)
           ? "Passkeys are not enabled in the RESA Supabase Auth project settings yet. Your linked identities and attendance history are still available; password sign-in remains active."
           : details);
@@ -90,6 +94,7 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
         : nextIdentities[0] ? `${nextIdentities[0].person_type}:${nextIdentities[0].person_id ?? "account"}` : "");
     } catch (e) {
       const details = errorText(e);
+      if (/passkey_disabled/i.test(details)) setPasskeysEnabled(false);
       setError(/passkey_disabled/i.test(details)
         ? "Passkeys are not enabled in the RESA Supabase Auth project settings yet. The application configuration is prepared; the project Auth setting must be enabled before registration or sign-in can work."
         : details);
@@ -124,6 +129,7 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
       await load();
     } catch (e) {
       const details = errorText(e);
+      if (/passkey_disabled/i.test(details)) setPasskeysEnabled(false);
       setError(/passkey_disabled/i.test(details)
         ? "Passkeys are not enabled in the Supabase Auth project settings yet. Enable Authentication → Passkeys for the RESA project, with the RESA relying-party domain, then try again."
         : details);
@@ -199,6 +205,7 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
       await load();
     } catch (e) {
       const details = errorText(e);
+      if (/passkey_disabled/i.test(details)) setPasskeysEnabled(false);
       setError(/passkey_disabled/i.test(details)
         ? "Passkey authentication is not enabled for this RESA Supabase project yet."
         : details);
@@ -223,13 +230,14 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
 
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+      {!passkeysEnabled && <section role="status" aria-live="polite" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p className="font-extrabold">Passkey service is not enabled yet</p><p className="mt-1">Password sign-in remains available, and your linked identities and attendance history can still be viewed. Passkey registration and attendance are temporarily disabled here so this page does not send requests to an unavailable Auth service.</p><p className="mt-2">The authorised Supabase project owner must enable Authentication → Passkeys and set the relying-party ID to <strong>school-platform-foundation.pages.dev</strong> and the origin to <strong>https://school-platform-foundation.pages.dev</strong>. Then refresh this page.</p></section>}
 
       <section className="mt-6 grid gap-5 lg:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center gap-3"><span className="rounded-xl bg-emerald-50 p-3 text-emerald-900"><Fingerprint size={22}/></span><div><h2 className="text-xl font-extrabold">Your passkeys</h2><p className="text-sm text-slate-600">Add, rename or revoke trusted devices.</p></div></div>
           <div className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm leading-6 text-emerald-950">Passkeys are phishing-resistant. Your fingerprint, face scan or PIN remains with Android, your browser or password manager. RESA stores no biometric image or template.</div>
           <label className="mt-4 block text-sm font-semibold text-slate-800">Device name (optional)<input value={newPasskeyName} onChange={e => setNewPasskeyName(e.target.value)} maxLength={120} placeholder="e.g. My Android phone" className="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"/></label>
-          <button type="button" onClick={() => void registerPasskey()} disabled={busy || loading} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"><Plus size={17}/>{busy ? "Please wait…" : "Register a passkey on this device"}</button>
+          <button type="button" onClick={() => void registerPasskey()} disabled={busy || loading || !passkeysEnabled} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"><Plus size={17}/>{busy ? "Please wait…" : "Register a passkey on this device"}</button>
           <div className="mt-4 space-y-3">
             {loading ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Loading passkeys…</p>
               : passkeys.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-600">No passkeys registered yet. Add one on this phone or an approved school device.</p>
@@ -250,8 +258,9 @@ export default function IdentitySecurityPage({ schoolId, userId }: { schoolId: s
             : <div className="mt-4 space-y-4">
               <label className="block text-sm font-semibold text-slate-800">Attendance identity<select value={selectedIdentity} onChange={e => setSelectedIdentity(e.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">{identities.map(item => <option key={`${item.person_type}:${item.person_id ?? "account"}`} value={`${item.person_type}:${item.person_id ?? "account"}`}>{item.display_label}</option>)}</select></label>
               <label className="block text-sm font-semibold text-slate-800">Attendance action<select value={selectedActivity} onChange={e => setSelectedActivity(e.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm">{(currentIdentity?.allowed_activities ?? []).map(activity => <option key={activity} value={activity}>{activityLabels[activity] ?? activity}</option>)}</select></label>
-              <button type="button" onClick={() => void verifyAndRecordAttendance()} disabled={busy || loading || !passkeys.length} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#b77916] px-4 py-3.5 text-sm font-extrabold text-white hover:bg-[#99600d] disabled:opacity-50"><Fingerprint size={18}/>{busy ? "Verifying…" : `Verify & ${selectedActivity.endsWith("arrival") || selectedActivity === "school_visit" ? "check in" : "check out"}`}</button>
-              {!passkeys.length && <p className="text-xs text-amber-800">Register a passkey first to enable verified attendance.</p>}
+              <button type="button" onClick={() => void verifyAndRecordAttendance()} disabled={busy || loading || !passkeysEnabled || !passkeys.length} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#b77916] px-4 py-3.5 text-sm font-extrabold text-white hover:bg-[#99600d] disabled:opacity-50"><Fingerprint size={18}/>{busy ? "Verifying…" : `Verify & ${selectedActivity.endsWith("arrival") || selectedActivity === "school_visit" ? "check in" : "check out"}`}</button>
+              {!passkeysEnabled && <p className="text-xs text-amber-800">Passkey attendance will become available after the school project owner enables Supabase Auth passkeys.</p>}
+              {passkeysEnabled && !passkeys.length && <p className="text-xs text-amber-800">Register a passkey first to enable verified attendance.</p>}
             </div>}
           <div className="mt-5 rounded-xl bg-slate-50 p-4 text-xs leading-5 text-slate-600"><p className="flex items-center gap-2 font-bold text-slate-800"><CalendarClock size={15}/> Attendance integrity</p><p className="mt-1">Portal sign-in alone never counts as attendance. Each clock-in or clock-out requires a fresh passkey sign-in, and RESA checks the account category, school link and daily duplicate rules on the server.</p></div>
         </article>
