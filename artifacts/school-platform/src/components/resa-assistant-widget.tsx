@@ -34,6 +34,10 @@ export default function ResaAssistantWidget() {
   const soundAttempted = useRef(false);
   const lastChimeDay = useRef("");
 
+  useEffect(() => {
+    if (path === "/ask-resa") setOpen(true);
+  }, [path]);
+
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useEffect(()=>{
     let alive=true;

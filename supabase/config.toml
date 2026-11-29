@@ -31,3 +31,6 @@ verify_jwt = false
 
 [functions.resa-proprietor-payment-settings]
 verify_jwt = true
+
+[functions.resa-parent-care-assistant]
+verify_jwt = true
