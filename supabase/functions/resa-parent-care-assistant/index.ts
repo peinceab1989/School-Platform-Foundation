@@ -184,7 +184,8 @@ Deno.serve(async (req: Request) => {
     if (claimError) throw claimError;
     if (claimed !== true) return reply(200, { status: "not_processed" }, origin);
 
-    const responseBody = "Automated RESA reply: " + resolved.answer;
+    const handoffLabel = resolved.escalated ? "Human follow-up required. " : "";
+    const responseBody = "Automated RESA reply: " + handoffLabel + resolved.answer;
     const { data: responseMessage, error: responseError } = await service
       .from("resa_chat_messages")
       .insert({
