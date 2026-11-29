@@ -124,6 +124,17 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Request body must be valid JSON." }, 400);
   }
 
+  if (!userId) {
+    const clientIp = req.headers.get("cf-connecting-ip") ??
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (!clientIp) return jsonResponse({ error: "The public practice protection service could not identify this request. Please try again." }, 503);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`resa-ai-practice:${clientIp}`));
+    const ipHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: quotaAllowed, error: quotaError } = await controlClient.rpc("resa_consume_public_ai_practice_quota", { p_ip_hash: ipHash });
+    if (quotaError) return jsonResponse({ error: "The public practice safety limit could not be checked. Please try again shortly." }, 503);
+    if (quotaAllowed !== true) return jsonResponse({ error: "This network has reached the public practice limit of 5 generation requests per 15 minutes. Please wait and try again." }, 429);
+  }
+
   const level = typeof input.level === "string" ? input.level.trim().slice(0, 100) : "All levels";
   const subject = typeof input.subject === "string" ? input.subject.trim().slice(0, 100) : "General Studies";
   const topic = typeof input.topic === "string" ? input.topic.trim().slice(0, 500) : "";
