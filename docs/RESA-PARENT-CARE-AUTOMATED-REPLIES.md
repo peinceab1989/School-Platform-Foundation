@@ -14,7 +14,7 @@ A reply is sent only when all of the following are true:
 2. The assistant master switch is enabled.
 3. The parent role is allowed.
 4. The `parent_customer_care` capability is enabled.
-5. The separate `parent_customer_care_auto_reply_enabled` proprietor opt-in is enabled.
+5. The separate `parent_customer_care_auto_reply_enabled` proprietor opt-in is enabled. This is the proprietor's explicit pre-approval for this one narrow local FAQ workflow; it does not relax the approval requirement for general message sending.
 6. The Customer Care chat channel is enabled.
 7. The caller is an active parent member with an active portal account, an enabled guardian record and at least one active parent-to-learner portal link.
 8. The caller is a participant in the specified `admin_support` conversation and the other participant is an active administrator.
