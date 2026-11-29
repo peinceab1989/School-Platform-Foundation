@@ -132,11 +132,21 @@ export default function HomePage() {
 
   const homepageRecord = websiteContent.find((item) => item.content_type === "page" && item.slug === "home");
   const homepageSections = normaliseResaPageSections(homepageRecord?.page_layout);
+  const latestUpdates = websiteContent.filter((item) => item.content_type !== "page").slice(0, 3);
   if (homepageSections.length > 0) {
     return (
       <PublicLayout>
         <main className="min-h-[60vh] px-4 py-8 sm:px-6 sm:py-12">
-          <div className="mx-auto max-w-7xl"><ResaPageLayoutPreview sections={homepageSections} /></div>
+          <div className="mx-auto max-w-7xl">
+            <ResaPageLayoutPreview sections={homepageSections} />
+            {latestUpdates.length > 0 && <section className="mt-12">
+              <div className="mb-6 text-center"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98782c]">Stay informed</p><h2 className="mt-2 text-2xl font-extrabold text-[#215641]">Latest RESA News & Updates</h2></div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{latestUpdates.map((item) => <article key={item.id} className="overflow-hidden rounded-2xl border border-[#e2dece] bg-white shadow-sm">
+                {item.image_url?.startsWith("https://") && <img src={item.image_url} alt={item.image_alt || item.title} loading="lazy" className="h-44 w-full object-cover"/>}
+                <div className="p-5"><p className="text-xs font-bold capitalize text-[#98782c]">{item.content_type.replace(/_/g," ")}</p><h3 className="mt-2 text-lg font-bold text-[#215641]">{item.title}</h3>{item.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{item.summary}</p>}<Link href={"/updates/"+encodeURIComponent(item.slug)} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#245b40]">Read update <ArrowRight size={15}/></Link></div>
+              </article>)}</div>
+            </section>}
+          </div>
         </main>
       </PublicLayout>
     );
