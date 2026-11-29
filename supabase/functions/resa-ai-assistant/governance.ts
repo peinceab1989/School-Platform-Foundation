@@ -67,9 +67,28 @@ export function hasVerifiedAiGovernanceControl(
   control: unknown,
   lookupFailed = false,
 ): control is { is_enabled: boolean; settings: unknown } {
-  return !lookupFailed &&
-    control !== null &&
-    typeof control === "object" &&
-    !Array.isArray(control) &&
-    typeof (control as Record<string, unknown>).is_enabled === "boolean";
+  if (
+    lookupFailed ||
+    control === null ||
+    typeof control !== "object" ||
+    Array.isArray(control)
+  ) return false;
+
+  const record = control as Record<string, unknown>;
+  if (typeof record.is_enabled !== "boolean" || !record.settings ||
+      typeof record.settings !== "object" || Array.isArray(record.settings)) {
+    return false;
+  }
+
+  const settings = record.settings as Record<string, unknown>;
+  const policy = settings.ai_governance;
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) return false;
+
+  const governance = policy as Record<string, unknown>;
+  return typeof governance.assistant_enabled === "boolean" &&
+    typeof governance.external_provider_enabled === "boolean" &&
+    Array.isArray(governance.allowed_roles) &&
+    Array.isArray(governance.capabilities) &&
+    typeof governance.action_execution_enabled === "boolean" &&
+    Array.isArray(governance.require_human_approval);
 }
