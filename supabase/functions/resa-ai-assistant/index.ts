@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validateMessages } from "./validation.ts";
+import { createRateLimitFingerprint } from "./rate-limit.ts";
 import { localFaqAnswer, shouldUseExternalAiProvider, type PublicSchoolKnowledge } from "./faq.ts";
 import { hasVerifiedAiGovernanceControl, normaliseAiGovernance, roleCanUseAi, type AiGovernance } from "./governance.ts";
 
@@ -13,7 +14,6 @@ const RESA_SCHOOL_ID = "469a9ed9-8e6c-45b8-a76c-89536adb1d3d";
 const PRIMARY_ORIGIN = "https://school-platform-foundation.pages.dev";
 const ALLOWED_ORIGINS = new Set([PRIMARY_ORIGIN, "https://resa-school-portal.netlify.app"]);
 const PREVIEW_ORIGIN = /^(?:[a-f0-9]{8,40}|[a-z0-9]+(?:-[a-z0-9]+)*)\.school-platform-foundation\.pages\.dev$/i;
-const requestBuckets = new Map<string, { startedAt: number; count: number }>();
 
 function corsHeaders(origin: string | null) {
   const allowed = !origin || ALLOWED_ORIGINS.has(origin) ||
@@ -33,18 +33,6 @@ function jsonResponse(body: unknown, status = 200, origin: string | null = null)
   });
 }
 
-
-function allowRequest(key: string) {
-  const now = Date.now();
-  const current = requestBuckets.get(key);
-  if (!current || now - current.startedAt >= 60_000) {
-    requestBuckets.set(key, { startedAt: now, count: 1 });
-    return true;
-  }
-  if (current.count >= 6) return false;
-  current.count += 1;
-  return true;
-}
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
@@ -131,14 +119,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const rateKey = userId ? `user:${userId}` : `public:${ip}`;
-    if (!allowRequest(rateKey)) {
-      return jsonResponse({ error: "You have reached the assistant's short-term request limit. Please wait a minute and try again." }, 429, origin);
-    }
-
-    // JETAB Engine Room is the source of truth for AI availability and capabilities.
-    // If its policy cannot be read, fail closed: never serve even the local FAQ around the master switch.
+    // Persist throttling in Postgres so separate Edge Function isolates cannot reset the limit.
+    // The database stores only a SHA-256 fingerprint, never the visitor IP or user-agent.
     if (!SUPABASE_SERVICE_ROLE_KEY) {
       return jsonResponse({
         error: "The RESA assistant is temporarily unavailable because Engine Room authorisation could not be verified.",
@@ -149,6 +131,23 @@ Deno.serve(async (req: Request) => {
     const controlClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const userAgent = req.headers.get("user-agent") ?? "unknown";
+    const fingerprint = await createRateLimitFingerprint(userId, ip, userAgent);
+    const { data: allowed, error: rateLimitError } = await controlClient.rpc("resa_public_ask_consume_rate_limit", {
+      p_fingerprint_hash: fingerprint,
+      p_max: 6,
+      p_window_seconds: 60,
+    });
+    if (rateLimitError) {
+      console.error("RESA Ask rate-limit check failed:", rateLimitError.message);
+      return jsonResponse({ error: "The RESA assistant is temporarily unavailable. Please try again shortly." }, 503, origin);
+    }
+    if (allowed !== true) {
+      return jsonResponse({ error: "You have reached the assistant's short-term request limit. Please wait a minute and try again." }, 429, origin);
+    }
+
+    // JETAB Engine Room is the source of truth for AI availability and capabilities.
     const { data: aiControl, error: aiControlError } = await controlClient
       .from("nexus_module_controls")
       .select("is_enabled,settings")
