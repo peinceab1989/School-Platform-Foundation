@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Eye, FilePlus2, Globe2, History, ImagePlus, Newspaper, Pencil, RefreshCw, Save, ShieldCheck, UploadCloud } from "lucide-react";
 import { Link } from "wouter";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import ResaPageLayoutBuilder, { type ResaPageSection } from "@/components/resa-page-layout-builder";
 
 type ContentType = "news" | "announcement" | "event" | "admissions" | "gallery" | "page";
 type WebsiteContent = {
@@ -23,6 +24,7 @@ type WebsiteContent = {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  page_layout: ResaPageSection[] | null;
 };
 type ContentRevision = {
   id: string;
@@ -46,10 +48,11 @@ type Draft = {
   published_at: string;
   expires_at: string;
   sort_order: string;
+  layout_blocks: ResaPageSection[];
 };
 const EMPTY: Draft = {
   content_type: "news", title: "", slug: "", summary: "", body: "",
-  image_url: "", image_alt: "", video_url: "", seo_title: "", seo_description: "", published_at: "", expires_at: "", sort_order: "0",
+  image_url: "", image_alt: "", video_url: "", seo_title: "", seo_description: "", published_at: "", expires_at: "", sort_order: "0", layout_blocks: [],
 };
 const TYPES: { value: ContentType; label: string; help: string }[] = [
   { value: "news", label: "News", help: "School news and achievements" },
@@ -87,7 +90,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     try {
       const db = getSupabaseClient() as any;
       const { data, error: queryError } = await db.from("public_website_content")
-        .select("id,school_id,content_type,title,slug,summary,body,image_url,image_alt,video_url,seo_title,seo_description,is_published,published_at,expires_at,sort_order,created_at,updated_at")
+        .select("id,school_id,content_type,title,slug,summary,body,image_url,image_alt,video_url,seo_title,seo_description,is_published,published_at,expires_at,sort_order,created_at,updated_at,page_layout")
         .eq("school_id", schoolId)
         .order("sort_order", { ascending: true })
         .order("created_at", { ascending: false });
@@ -125,6 +128,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
       summary: item.summary ?? "", body: item.body ?? "", image_url: item.image_url ?? "",
       image_alt: item.image_alt ?? "", video_url: item.video_url ?? "", seo_title: item.seo_title ?? "", seo_description: item.seo_description ?? "", published_at: toLocalInput(item.published_at),
       expires_at: toLocalInput(item.expires_at), sort_order: String(item.sort_order ?? 0),
+      layout_blocks: Array.isArray(item.page_layout) ? item.page_layout as ResaPageSection[] : [],
     });
     setError("");
     setNotice("");
@@ -217,6 +221,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
         seo_description: draft.seo_description.trim() || null,
         is_published: publish, published_at: publish ? publishedAt : null,
         expires_at: expiresAt, sort_order: Math.max(-10000, Math.min(10000, Number.parseInt(draft.sort_order, 10) || 0)),
+        page_layout: draft.content_type === "page" ? draft.layout_blocks.slice(0, 40) : [],
         updated_at: new Date().toISOString(),
       };
       const result = editingId
@@ -275,6 +280,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
         published_at: snapshot.published_at ?? null,
         expires_at: snapshot.expires_at ?? null,
         sort_order: Number(snapshot.sort_order ?? 0),
+        page_layout: Array.isArray(snapshot.page_layout) ? snapshot.page_layout.slice(0, 40) : [],
         updated_at: new Date().toISOString(),
       };
       const db = getSupabaseClient() as any;
@@ -402,6 +408,8 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
             <label className={label}>Page slug<div className="mt-1.5 flex gap-2"><input value={draft.slug} onChange={e => { setAutoSlug(false); update("slug", e.target.value); }} maxLength={100} required placeholder="e.g. science-fair-2026" className={field}/><button type="button" title="Generate slug from title" onClick={() => { setAutoSlug(true); update("slug", makeSlug(draft.title)); }} className="shrink-0 rounded-xl border px-3 text-xs font-bold hover:bg-slate-50">Auto</button></div></label>
             <label className={label}>Short summary<textarea value={draft.summary} onChange={e => update("summary", e.target.value)} maxLength={500} rows={3} placeholder="A short introduction displayed with the item" className={field}/></label>
             <label className={label}>Main content<textarea value={draft.body} onChange={e => update("body", e.target.value)} maxLength={12000} rows={7} placeholder="Write the full public information here. Use plain text; do not paste HTML or scripts." className={field}/></label>
+            {draft.content_type === "page" && <ResaPageLayoutBuilder value={draft.layout_blocks} onChange={sections => update("layout_blocks", sections)} />}
+            {draft.content_type === "page" && <p className="rounded-lg bg-sky-50 p-3 text-xs leading-5 text-sky-900">When you add visual sections, the public page uses those sections instead of the plain-text body. Leave the builder empty to keep the classic title, summary and text layout.</p>}
             <div className="rounded-xl border border-dashed border-slate-300 p-3">
               <p className="flex items-center gap-2 text-sm font-bold"><ImagePlus size={16}/> Featured image</p>
               <p className="mt-1 text-xs leading-5 text-slate-500">Paste a secure public image URL. RESA will not execute uploaded HTML or scripts.</p>
