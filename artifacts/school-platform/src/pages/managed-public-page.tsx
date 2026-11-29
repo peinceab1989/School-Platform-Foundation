@@ -69,7 +69,7 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
         });
         if (error) throw error;
         if (active) setItem((data?.[0] ?? null) as ManagedContent | null);
-        if (slug === "home") {
+        if (contentType === "page" && slug === "home") {
           const { data: feed, error: feedError } = await (getSupabaseClient() as any).rpc("get_resa_website_content_v2", {
             p_content_type: null,
             p_slug: null,
@@ -132,7 +132,7 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
                 {pageSections.length > 0
                   ? <div className="mt-7"><ResaPageLayoutPreview sections={pageSections} /></div>
                   : item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
-                {slug === "home" && latestUpdates.length > 0 && <section className="mt-12 border-t border-[#e7e1d3] pt-8">
+                {contentType === "page" && slug === "home" && latestUpdates.length > 0 && <section className="mt-12 border-t border-[#e7e1d3] pt-8">
                   <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#98782c]">Stay informed</p><h2 className="mt-2 text-2xl font-extrabold text-[#215641]">Latest RESA News & Updates</h2></div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{latestUpdates.map((entry) => <article key={entry.slug} className="overflow-hidden rounded-2xl border border-[#e2dece] bg-white shadow-sm">
                     {entry.image_url?.startsWith("https://") && <img src={entry.image_url} alt={entry.image_alt || entry.title} loading="lazy" className="h-40 w-full object-cover"/>}
