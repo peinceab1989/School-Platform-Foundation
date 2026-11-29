@@ -75,8 +75,6 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const openAiKey = Deno.env.get("OPENAI_API_KEY");
-
   if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse({ error: "The school authentication service is not configured." }, 503);
   }
@@ -116,6 +114,23 @@ Deno.serve(async (req: Request) => {
     .from("nexus_module_controls").select("is_enabled").eq("module_key", "ai_practice").maybeSingle();
   if (moduleControlError || !moduleControl) return jsonResponse({ error: "Could not verify AI practice availability." }, 503);
   if (!moduleControl.is_enabled) return jsonResponse({ error: "AI practice is currently disabled by the system administrator." }, 403);
+
+  // External inference is never enabled merely because a provider secret exists.
+  // Require the Engine Room policy AND the server-side deployment opt-in.
+  const { data: aiPlatformControl, error: aiPlatformControlError } = await controlClient
+    .from("nexus_module_controls").select("is_enabled,settings")
+    .eq("module_key", "resa_ai_platform").maybeSingle();
+  const aiSettings = aiPlatformControl?.settings && typeof aiPlatformControl.settings === "object"
+    ? aiPlatformControl.settings as Record<string, unknown> : {};
+  const aiGovernance = aiSettings.ai_governance && typeof aiSettings.ai_governance === "object"
+    ? aiSettings.ai_governance as Record<string, unknown> : {};
+  const externalProviderAllowed = !aiPlatformControlError &&
+    aiPlatformControl?.is_enabled === true &&
+    aiGovernance.assistant_enabled === true &&
+    aiGovernance.external_provider_enabled === true &&
+    Deno.env.get("RESA_ENABLE_EXTERNAL_AI_PROVIDER") === "true" &&
+    Boolean(Deno.env.get("OPENAI_API_KEY"));
+  const openAiKey = externalProviderAllowed ? Deno.env.get("OPENAI_API_KEY") ?? "" : "";
 
   let input: { level?: unknown; subject?: unknown; count?: unknown; topic?: unknown; sourceText?: unknown };
   try {
