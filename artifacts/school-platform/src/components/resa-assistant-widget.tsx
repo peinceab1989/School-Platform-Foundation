@@ -79,23 +79,29 @@ export default function ResaAssistantWidget() {
   const [availability, setAvailability] = useState<CustomerCareAvailability | null>(null);
   const [showAvailabilityPrompt, setShowAvailabilityPrompt] = useState(false);
   const [customerCareOnline, setCustomerCareOnline] = useState(false);
-  const [publicAskEnabled,setPublicAskEnabled] = useState(true);
+  // Public Ask RESA is governed by the Engine Room. Keep it unavailable until
+  // the public-module control has been positively verified.
+  const [publicAskEnabled,setPublicAskEnabled] = useState(false);
   const soundAttempted = useRef(false);
   const lastChimeDay = useRef("");
 
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useEffect(()=>{
     let alive=true;
-    if(!hasSupabaseConfig)return()=>{alive=false;};
+    if(!hasSupabaseConfig){
+      setPublicAskEnabled(false);
+      return()=>{alive=false;};
+    }
     void (async()=>{
       try{
         const {data,error}=await (getSupabaseClient() as any).rpc(
           "nexus_public_module_is_enabled",
           {p_module_key:"resa_public_ask"},
         );
-        if(alive&&!error)setPublicAskEnabled(data===true);
+        if(alive)setPublicAskEnabled(!error&&data===true);
       }catch{
-        // Keep the public help widget available if the control service is temporarily unavailable.
+        // Fail closed: an unavailable Engine Room control must not enable public Ask RESA.
+        if(alive)setPublicAskEnabled(false);
       }
     })();
     return()=>{alive=false;};
