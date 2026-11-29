@@ -172,6 +172,29 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
     } finally { setUploadingImage(false); }
   }
 
+  async function uploadSectionImage(file: File): Promise<string | null> {
+    setError(""); setNotice("");
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+    if (!allowed.has(file.type)) { setError("Choose a JPG, PNG, WebP or GIF image."); return null; }
+    if (file.size > 8 * 1024 * 1024) { setError("Website images must be 8 MB or smaller."); return null; }
+    setUploadingImage(true);
+    try {
+      const extension = file.name.split(".").pop()?.replace(/[^a-z0-9]/gi, "").toLowerCase() || "img";
+      const objectPath = `${schoolId}/sections/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      const storage = getSupabaseClient().storage.from("resa-public-website-media");
+      const { data, error: uploadError } = await storage.upload(objectPath, file, {
+        cacheControl: "3600", upsert: false, contentType: file.type,
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicFile } = storage.getPublicUrl(data.path);
+      setNotice("Section image uploaded. Save the page draft to attach it to this section.");
+      return publicFile.publicUrl;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Section image upload failed. Check your administrator access and try again.");
+      return null;
+    } finally { setUploadingImage(false); }
+  }
+
   async function uploadVideo(file: File) {
     setError(""); setNotice("");
     const allowed = new Set(["video/mp4", "video/webm"]);
@@ -416,7 +439,7 @@ export default function WebsiteManagerPage({ schoolId, userId }: { schoolId: str
             <label className={label}>Page slug<div className="mt-1.5 flex gap-2"><input value={draft.slug} onChange={e => { setAutoSlug(false); update("slug", e.target.value); }} maxLength={100} required placeholder="e.g. science-fair-2026" className={field}/><button type="button" title="Generate slug from title" onClick={() => { setAutoSlug(true); update("slug", makeSlug(draft.title)); }} className="shrink-0 rounded-xl border px-3 text-xs font-bold hover:bg-slate-50">Auto</button></div></label>
             <label className={label}>Short summary<textarea value={draft.summary} onChange={e => update("summary", e.target.value)} maxLength={500} rows={3} placeholder="A short introduction displayed with the item" className={field}/></label>
             <label className={label}>Main content<textarea value={draft.body} onChange={e => update("body", e.target.value)} maxLength={12000} rows={7} placeholder="Write the full public information here. Use plain text; do not paste HTML or scripts." className={field}/></label>
-            {draft.content_type === "page" && websiteBuilderEnabled && <ResaPageLayoutBuilder value={draft.layout_blocks} onChange={sections => update("layout_blocks", sections)} />}
+            {draft.content_type === "page" && websiteBuilderEnabled && <ResaPageLayoutBuilder value={draft.layout_blocks} onChange={sections => update("layout_blocks", sections)} onUploadImage={uploadSectionImage} uploadingImage={uploadingImage} />}
             {draft.content_type === "page" && !websiteBuilderEnabled && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><strong>Visual page builder is switched off.</strong><p className="mt-1 text-xs leading-5">You can continue editing the classic text fields. To add or rearrange visual page sections, enable Master Visual Builder and Website Builder in Visual Design Studio.</p><Link href="/visual-design-studio" className="mt-2 inline-flex font-bold underline">Open Visual Design Studio</Link></div>}
             {draft.content_type === "page" && <p className="rounded-lg bg-sky-50 p-3 text-xs leading-5 text-sky-900">When you add visual sections, the public page uses those sections instead of the plain-text body. Leave the builder empty to keep the classic title, summary and text layout.</p>}
             <div className="rounded-xl border border-dashed border-slate-300 p-3">
