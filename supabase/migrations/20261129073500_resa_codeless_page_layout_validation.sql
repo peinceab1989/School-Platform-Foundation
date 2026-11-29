@@ -70,5 +70,7 @@ grant execute on function public.resa_page_layout_is_valid(jsonb) to anon, authe
 alter table public.public_website_content
   drop constraint if exists public_website_content_page_layout_array_check;
 alter table public.public_website_content
+  drop constraint if exists public_website_content_page_layout_valid_check;
+alter table public.public_website_content
   add constraint public_website_content_page_layout_valid_check
   check (public.resa_page_layout_is_valid(page_layout));
