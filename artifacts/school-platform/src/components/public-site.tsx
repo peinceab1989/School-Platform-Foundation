@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { SchoolLogo } from "@/components/school-logo";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { useResaVisualTheme, resaThemeStyle } from "@/lib/resa-visual-theme";
 
 const FACEBOOK_URL = "https://www.facebook.com/share/1H2v8eruwR/";
 const SCHOOL_EMAIL = "rhemaexploitsacademy@gmail.com";
@@ -371,8 +372,9 @@ function FloatingCustomerCare() {
 }
 
 export function PublicLayout({ children }: { children: ReactNode }) {
+  const visualTheme = useResaVisualTheme("website");
   return (
-    <div className="min-h-[100dvh] bg-[#fbfaf5] text-[#283b30]">
+    <div className="resa-public-theme min-h-[100dvh] bg-[#fbfaf5] text-[#283b30]" style={resaThemeStyle(visualTheme)}>
       <BackToTopOnNavigation />
       <PublicHeader />
       <main>{children}</main>
