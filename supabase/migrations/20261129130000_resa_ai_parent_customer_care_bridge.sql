@@ -167,3 +167,90 @@ for each row execute function public.resa_route_absence_alert_to_parent_care();
 
 comment on column public.biometric_parent_notifications.conversation_id is
   'Optional linked two-way RESA attendance Customer Care conversation. Null when routing is disabled or no verified parent account exists.';
+
+
+-- Give parents an immediate, transparent receipt when they reply in an attendance-care thread.
+-- The reply remains visible to the administrator; this acknowledgement never edits attendance.
+create or replace function public.resa_acknowledge_parent_attendance_care_reply()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_conversation public.resa_chat_conversations%rowtype;
+  v_admin_user_id uuid;
+  v_is_active_parent boolean := false;
+begin
+  select c.* into v_conversation
+  from public.resa_chat_conversations c
+  where c.id = new.conversation_id
+    and c.school_id = new.school_id
+    and c.conversation_type = 'admin_support'
+    and c.customer_care_duty = 'attendance';
+
+  if not found then
+    return new;
+  end if;
+
+  -- Only acknowledge verified, active parent accounts; administrator replies do not recurse.
+  select exists (
+    select 1
+    from public.school_memberships sm
+    join public.parent_portal_accounts ppa
+      on ppa.school_id = sm.school_id
+     and ppa.user_id = sm.user_id
+     and ppa.is_active = true
+    join public.parent_student_portal_access pspa
+      on pspa.school_id = ppa.school_id
+     and pspa.parent_guardian_id = ppa.parent_guardian_id
+     and pspa.is_active = true
+    where sm.school_id = new.school_id
+      and sm.user_id = new.sender_id
+      and sm.role = 'parent'::public.school_role
+      and sm.status = 'active'::public.membership_status
+  ) into v_is_active_parent;
+
+  if not v_is_active_parent then
+    return new;
+  end if;
+
+  if v_conversation.participant_one = new.sender_id then
+    v_admin_user_id := v_conversation.participant_two;
+  elsif v_conversation.participant_two = new.sender_id then
+    v_admin_user_id := v_conversation.participant_one;
+  else
+    return new;
+  end if;
+
+  if not exists (
+    select 1 from public.school_memberships sm
+    where sm.school_id = new.school_id
+      and sm.user_id = v_admin_user_id
+      and sm.role = 'admin'::public.school_role
+      and sm.status = 'active'::public.membership_status
+  ) then
+    return new;
+  end if;
+
+  insert into public.resa_chat_messages (conversation_id, school_id, sender_id, body)
+  values (
+    new.conversation_id,
+    new.school_id,
+    v_admin_user_id,
+    'Automated RESA acknowledgement: Thank you for contacting the school. Your message has been received and is visible to the administration team for follow-up. This acknowledgement does not change attendance records or confirm that an absence has been excused.'
+  );
+
+  update public.resa_chat_conversations
+    set last_message_at = now()
+  where id = new.conversation_id and school_id = new.school_id;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.resa_acknowledge_parent_attendance_care_reply() from public, anon, authenticated;
+drop trigger if exists resa_parent_attendance_care_auto_ack on public.resa_chat_messages;
+create trigger resa_parent_attendance_care_auto_ack
+after insert on public.resa_chat_messages
+for each row execute function public.resa_acknowledge_parent_attendance_care_reply();
