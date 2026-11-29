@@ -1781,9 +1781,26 @@ function NexusDashboard({
                       ))}
                     </div>
                   </div>
+                  <div style={{ padding: 12, borderRadius: 8, background: "#f0f7f2", border: "1px solid #9cc8a6", color: "#17452b", fontSize: 13, lineHeight: 1.55 }}>
+                    <label style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+                      <input
+                        type="checkbox"
+                        checked={aiGovernanceSettings.parent_customer_care_auto_reply_enabled === true}
+                        disabled={busyModule !== null || !aiModule.is_enabled || aiGovernanceSettings.assistant_enabled === false || !aiCapabilities.includes("parent_customer_care") || !aiAllowedRoles.includes("parent")}
+                        onChange={(event) => {
+                          const enabled = event.target.checked;
+                          if (!window.confirm(enabled
+                            ? "Enable free, local RESA automated FAQ replies only inside verified parent Customer Care conversations? Replies are limited to approved guidance and human handoff. They cannot access private learner records, excuse absences, change fees/results/attendance, approve decisions, or send SMS/WhatsApp. External AI is not used. Continue?"
+                            : "Disable automated parent Customer Care replies? Existing conversations and messages will be preserved.")) return;
+                          void saveAiGovernance({ parent_customer_care_auto_reply_enabled: enabled });
+                        }}
+                      />
+                      <span><strong>Allow local automated replies to verified parents</strong><span style={{ display: "block", fontSize: 12, marginTop: 3 }}>OFF by default. Requires the Parent & Customer Care capability and parent role permission above. Uses only RESA's approved local help library; unknown, urgent, attendance, academic-record and sensitive questions are handed to school staff. No paid AI provider, SMS or WhatsApp is used.</span></span>
+                    </label>
+                  </div>
                   <div style={{ padding: 12, borderRadius: 8, background: "#fff9e8", border: "1px solid #e5c66b", color: "#614b12", fontSize: 13, lineHeight: 1.55 }}>
-                    <strong>Protected operations remain disabled.</strong>
-                    <p style={{ margin: "5px 0 0" }}>Autonomous action execution is OFF. Publishing, sending messages, financial operations, changing permissions, modifying student records, deleting records and changing school settings require separately built server-side tools and human approval. No action executor is connected yet.</p>
+                    <strong>General protected operations remain disabled.</strong>
+                    <p style={{ margin: "5px 0 0" }}>Autonomous action execution remains OFF. Publishing, general message sending, financial operations, permission changes, student-record changes, deletions and school-setting changes still require separately authorised server-side tools and human approval. The separate parent-care switch can send only approved local FAQ replies within verified parent Customer Care conversations; it cannot perform those protected operations.</p>
                   </div>
                   {busyModule === "resa_ai_platform" && <p role="status">Saving AI governance policy…</p>}
                 </div>
