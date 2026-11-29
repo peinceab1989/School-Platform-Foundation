@@ -195,7 +195,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {websiteContent.some((item) => item.content_type === "page") && (
+        {websiteContent.some((item) => item.content_type === "page" && item.slug !== "home") && (
           <section aria-labelledby="managed-pages-heading" className="bg-[#f1efe5] px-5 py-10 sm:px-8 sm:py-14">
             <div className="mx-auto max-w-7xl">
               <div className="mx-auto mb-7 max-w-2xl text-center">
@@ -216,7 +216,7 @@ export default function HomePage() {
           </section>
         )}
 
-        {websiteContent.length > 0 && (
+        {websiteContent.some((item) => item.content_type !== "page") && (
           <section
             aria-labelledby="website-updates-heading"
             className="bg-white px-5 py-12 sm:px-8 sm:py-16"
