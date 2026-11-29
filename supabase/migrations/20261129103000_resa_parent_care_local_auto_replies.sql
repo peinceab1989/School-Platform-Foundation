@@ -1,3 +1,13 @@
+-- Keep the public module inventory aligned with the newly registered direct route.
+update public.nexus_module_controls
+set settings = jsonb_set(
+  jsonb_set(coalesce(settings,'{}'::jsonb), '{route}', to_jsonb('/ask-resa'::text), true),
+  '{enforcement_note}',
+  to_jsonb('The global Ask RESA widget and the direct /ask-resa public route both check the public module gate before opening.'::text),
+  true
+)
+where module_key = 'resa_public_ask';
+
 -- Add a service-only audit/deduplication ledger for narrowly scoped parent-care replies.
 -- No client role can read or write this table. The Edge Function and its service-only
 -- claim RPC are the only paths that may create response events.
