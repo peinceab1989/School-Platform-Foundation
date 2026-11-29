@@ -87,6 +87,6 @@ export function useResaVisualTheme(surface: "website" | "portal", schoolId = RES
       }
     })();
     return () => { active = false; };
-  }, [surface]);
+  }, [surface, schoolId]);
   return theme;
 }
