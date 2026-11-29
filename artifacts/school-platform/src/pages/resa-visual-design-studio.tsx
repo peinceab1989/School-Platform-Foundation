@@ -119,16 +119,13 @@ export default function ResaVisualDesignStudio({ schoolId, userId }: { schoolId:
         builder_enabled: settings.builder_enabled,
         website_builder_enabled: settings.website_builder_enabled,
         portal_builder_enabled: settings.portal_builder_enabled,
+        website_draft: settings.website_draft,
+        portal_draft: settings.portal_draft,
+        website_published: publish && surface === "website" ? draft : settings.website_published,
+        portal_published: publish && surface === "portal" ? draft : settings.portal_published,
         updated_by: userId,
         updated_at: new Date().toISOString(),
       };
-      if (surface === "website") {
-        update.website_draft = draft;
-        if (publish) update.website_published = draft;
-      } else {
-        update.portal_draft = draft;
-        if (publish) update.portal_published = draft;
-      }
       if (publish) update.published_at = new Date().toISOString();
       const { error: saveError } = await db.from("resa_visual_design_settings")
         .upsert(update, { onConflict: "school_id" });
@@ -156,6 +153,8 @@ export default function ResaVisualDesignStudio({ schoolId, userId }: { schoolId:
         portal_builder_enabled: settings.portal_builder_enabled,
         website_draft: settings.website_draft,
         portal_draft: settings.portal_draft,
+        website_published: settings.website_published,
+        portal_published: settings.portal_published,
         updated_by: userId,
         updated_at: new Date().toISOString(),
       }, { onConflict: "school_id" });
