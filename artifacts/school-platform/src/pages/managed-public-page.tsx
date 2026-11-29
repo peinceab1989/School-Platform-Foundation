@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { PublicLayout } from "@/components/public-site";
 import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
+import { ResaPageLayoutPreview, type ResaPageSection } from "@/components/resa-page-layout-builder";
 
 type ManagedContent = {
   content_type: string;
@@ -15,6 +16,7 @@ type ManagedContent = {
   seo_title: string | null;
   seo_description: string | null;
   published_at: string | null;
+  page_layout: ResaPageSection[] | null;
 };
 
 function resolveVideo(rawUrl: string | null) {
@@ -113,7 +115,9 @@ export default function ManagedPublicPage({ slug, contentType = "page" }: { slug
                 {video && (video.type === "file"
                   ? <video className="mt-7 max-h-[520px] w-full rounded-2xl bg-black" controls preload="metadata" src={video.src}>Your browser does not support video playback.</video>
                   : <div className="mt-7 aspect-video overflow-hidden rounded-2xl bg-black"><iframe className="h-full w-full" src={video.src} title={item.title} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div>)}
-                {item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
+                {Array.isArray(item.page_layout) && item.page_layout.length > 0
+                  ? <div className="mt-7"><ResaPageLayoutPreview sections={item.page_layout.slice(0, 40)} /></div>
+                  : item.body && <div className="mt-7 whitespace-pre-wrap break-words text-base leading-8 text-slate-700">{item.body}</div>}
                 <Link href="/" className="mt-9 inline-flex rounded-xl border border-[#245b40] px-4 py-3 text-sm font-bold text-[#245b40] hover:bg-[#f1f5ef]">Back to RESA home</Link>
               </div>
             </>
