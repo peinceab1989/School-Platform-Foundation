@@ -79,6 +79,7 @@ jobs:
           supabase/functions/resa-ai-assistant/governance_test.ts
           supabase/functions/resa-ai-assistant/faq_test.ts
           supabase/functions/resa-parent-care-assistant/faq_test.ts
+          supabase/functions/resa-parent-care-assistant/governance_test.ts
 
       - name: Test RESA push audience authorization
         run: deno test --node-modules-dir=auto supabase/functions/resa-push-dispatch/parent-audience_test.ts
