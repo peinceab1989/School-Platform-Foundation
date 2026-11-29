@@ -82,30 +82,34 @@ Deno.serve(async (req: Request) => {
   }
 
   const authorization = req.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) {
-    return jsonResponse({ error: "Sign in to RESA before generating practice questions." }, 401);
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    return jsonResponse({ error: "Your sign-in session is invalid or expired. Please sign in again." }, 401);
+  let userId: string | null = null;
+  const roles = new Set<string>();
+  if (authorization?.startsWith("Bearer ")) {
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) {
+      return jsonResponse({ error: "Your sign-in session is invalid or expired. Please sign in again." }, 401);
+    }
+    userId = userData.user.id;
   }
 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return jsonResponse({ error: "System module controls are not configured." }, 503);
   const controlClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  // Verify an active RESA role using the user's actual membership rows.
-  const { data: memberships, error: membershipError } = await controlClient
-    .from("school_memberships").select("role").eq("school_id", RESA_SCHOOL_ID)
-    .eq("user_id", userData.user.id).eq("status", "active");
-  const roles = new Set((memberships ?? []).map((membership) => membership.role));
-  if (membershipError || !["admin", "teacher", "student"].some((role) => roles.has(role))) {
-    return jsonResponse({ error: "Your account does not have active RESA student, teacher, or admin access." }, 403);
+  // Signed-in members can use RESA-published notes; visitors may generate
+  // from their own supplied lesson text or a configured AI topic prompt.
+  if (userId) {
+    const { data: memberships, error: membershipError } = await controlClient
+      .from("school_memberships").select("role").eq("school_id", RESA_SCHOOL_ID)
+      .eq("user_id", userId).eq("status", "active");
+    for (const membership of memberships ?? []) roles.add(membership.role);
+    if (membershipError || !["admin", "teacher", "student"].some((role) => roles.has(role))) {
+      return jsonResponse({ error: "Your account does not have active RESA student, teacher, or admin access." }, 403);
+    }
   }
 
   const { data: moduleControl, error: moduleControlError } = await controlClient
@@ -124,7 +128,7 @@ Deno.serve(async (req: Request) => {
   const subject = typeof input.subject === "string" ? input.subject.trim().slice(0, 100) : "General Studies";
   const topic = typeof input.topic === "string" ? input.topic.trim().slice(0, 500) : "";
   const topics = topic.split(/[,;\n]+/).map((item) => item.trim()).filter(Boolean).slice(0, 10);
-  const count = Number.isInteger(input.count) ? Math.min(30, Math.max(1, Number(input.count))) : 5;
+  const count = Number.isInteger(input.count) ? Math.min(100, Math.max(1, Number(input.count))) : 10;
   let sourceText = typeof input.sourceText === "string" ? input.sourceText.trim().slice(0, 12000) : "";
   let sourceLabel = "supplied lesson material";
 
@@ -134,7 +138,7 @@ Deno.serve(async (req: Request) => {
   // student's active class. Staff may also use their own draft materials.
   if (sourceText.length < 40) {
     const { data: student } = await controlClient.from("students")
-      .select("id,status").eq("school_id", RESA_SCHOOL_ID).eq("user_id", userData.user.id).maybeSingle();
+      .select("id,status").eq("school_id", RESA_SCHOOL_ID).eq("user_id", userId).maybeSingle();
     let classIds: string[] = [];
     let activeEnrollmentPairs = new Set<string>();
     if (roles.has("student")) {
@@ -168,7 +172,7 @@ Deno.serve(async (req: Request) => {
       materialQuery = materialQuery.eq("is_published", true).in("class_id", classIds);
     } else if (roles.has("admin")) {
       // Administrators may use published notes and their own unpublished drafts.
-      materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userData.user.id}`);
+      materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userId}`);
     } else {
       // Teachers may use school-published notes and materials they uploaded.
       materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userData.user.id}`);
@@ -208,7 +212,7 @@ Deno.serve(async (req: Request) => {
 
   if (!openAiKey && sourceText.length < 40) {
     return jsonResponse({
-      error: "Free generation needs lesson text. Paste at least a few paragraphs above, or ask your teacher to publish readable lesson notes for this class and subject. Topic-only AI generation is unavailable until an AI provider key is configured.",
+      error: "Free generation needs lesson text. Paste a few paragraphs above. Topic-only question generation becomes available when the RESA AI provider is configured.",
       code: "LESSON_TEXT_REQUIRED",
     }, 400);
   }
