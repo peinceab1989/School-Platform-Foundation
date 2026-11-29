@@ -149,3 +149,23 @@ The 42 assignment rows are not proof that all seven active teacher accounts have
 - Parent helpers now require the matching active parent portal account, active parent membership, enabled guardian portal flag, active child-access link, and active student. The current live aggregate showed zero active parent accounts missing an active parent membership, zero with guardian portal disabled, and zero without an active child link.
 - The current helper still treats subject assignment, form-teacher assignment and timetable assignment as equivalent for the 25 policies that call it. Do not interpret this as approval for subject teachers to read every pastoral, financial, historical or safeguarding-related category.
 - Before a complete handover, map and split the helper predicates by data category, review the child-collection manual verification path with safeguarding leadership, and run the isolated role matrix in a disposable test environment. Do not invent form-teacher assignments: the current live form-teacher assignment count is zero.
+
+
+## 29 November 2026 — live session-scope verification
+
+The live Supabase migration `20261129112342_scope_teacher_assessment_reads_to_session` is applied. The repository migration filename is aligned to that applied version.
+
+Seven read policies now include an academic-session predicate:
+- assessment scores
+- assessments
+- assignment submissions
+- assignments
+- online-exam answers
+- online-exam attempts
+- online-exam questions
+
+A read-only RLS simulation using an active teacher assigned to a current-session exam returned 3 visible attempts, 2 visible questions and 6 visible answers. A separate active teacher with no assignment to that exam returned 0 for all three. No student names, marks or account identifiers were included in the test output.
+
+The live school currently has one academic session (2026/2027), 7 active teacher memberships, 43 current-session teacher-assignment rows and no class-timetable rows. Because there is only one session, a real historical-session negative test is not yet possible; the policy predicates are verified in the live database.
+
+**Overall teacher-record access remains NO-GO for full handover** until the remaining table-by-table least-privilege review and role-specific tests are complete. This correction closes the identified session-matching gap; it does not certify every teacher-access policy.
