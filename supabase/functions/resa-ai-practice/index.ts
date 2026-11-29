@@ -186,7 +186,7 @@ Deno.serve(async (req: Request) => {
       materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userId}`);
     } else {
       // Teachers may use school-published notes and materials they uploaded.
-      materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userData.user.id}`);
+      materialQuery = materialQuery.or(`is_published.eq.true,uploaded_by.eq.${userId}`);
     }
     if (subject.toLowerCase() !== "all subjects" && subject.toLowerCase() !== "general studies") {
       if (!subjectIds.length) {
