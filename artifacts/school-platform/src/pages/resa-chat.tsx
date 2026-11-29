@@ -387,13 +387,23 @@ export default function ResaChatPage({ schoolId, userId, role }: { schoolId: str
         body: draft.trim() || (attachment ? "Attachment" : ""),
         attachment_path: uploadedPath, attachment_name: attachment?.name ?? null,
         attachment_mime: attachmentMime, attachment_size: attachment?.size ?? null
-      });
+      }).select("id").single();
       if (result.error) {
         if (uploadedPath) await (db as any).storage.from("resa-chat-media").remove([uploadedPath]);
         throw result.error;
       }
       setDraft(""); setAttachment(null);
       await (db as any).from("resa_chat_conversations").update({ last_message_at: new Date().toISOString() }).eq("id", activeConversation.id);
+      // The Edge Function independently verifies the parent, linked learner,
+      // conversation participants, Engine Room capability and owner opt-in.
+      // Failure never blocks delivery of the parent's original message.
+      if (role === "parent" && activeConversation.conversation_type === "admin_support" && !attachment && result.data?.id) {
+        void (db as any).functions.invoke("resa-parent-care-assistant", {
+          body: { conversation_id: activeConversation.id, message_id: result.data.id }
+        }).catch((error: unknown) => {
+          console.warn("RESA parent care auto reply was not available:", error);
+        });
+      }
       const fresh = await (db as any).from("resa_chat_messages").select("id,sender_id,body,created_at,attachment_path,attachment_name,attachment_mime,attachment_size").eq("conversation_id", activeConversation.id).order("created_at", { ascending: true }).limit(500);
       if (!fresh.error) {
         const enriched = await Promise.all((fresh.data ?? []).map(async (m: ChatMessage) => {
