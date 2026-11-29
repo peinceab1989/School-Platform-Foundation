@@ -147,7 +147,9 @@ Deno.serve(async (req: Request) => {
 
   // If the caller did not supply text, use lesson material published for the
   // student's active class. Staff may also use their own draft materials.
-  if (sourceText.length < 40) {
+  // Anonymous visitors must never query internal teaching-material records.
+  // They can generate from text they supply or from the configured public topic model.
+  if (sourceText.length < 40 && userId) {
     const { data: student } = await controlClient.from("students")
       .select("id,status").eq("school_id", RESA_SCHOOL_ID).eq("user_id", userId).maybeSingle();
     let classIds: string[] = [];
