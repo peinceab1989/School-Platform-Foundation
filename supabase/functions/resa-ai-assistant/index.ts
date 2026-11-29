@@ -138,9 +138,13 @@ Deno.serve(async (req: Request) => {
     }
 
     // JETAB Engine Room is the source of truth for AI availability and capabilities.
-    // Missing control configuration fails closed to the built-in local FAQ.
+    // If its policy cannot be read, fail closed: never serve even the local FAQ around the master switch.
     if (!SUPABASE_SERVICE_ROLE_KEY) {
-      return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq", governed: true }, 200, origin);
+      return jsonResponse({
+        error: "The RESA assistant is temporarily unavailable because Engine Room authorisation could not be verified.",
+        governed: false,
+        capability_state: "control_unavailable",
+      }, 503, origin);
     }
     const controlClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -151,7 +155,12 @@ Deno.serve(async (req: Request) => {
       .eq("module_key", "resa_ai_platform")
       .maybeSingle();
     if (aiControlError || !aiControl) {
-      return jsonResponse({ answer: localFaqAnswer(messages), mode: "local_faq", governed: true }, 200, origin);
+      console.error("RESA AI governance lookup failed:", aiControlError?.message ?? "Governance registry entry missing");
+      return jsonResponse({
+        error: "The RESA assistant is temporarily paused because its Engine Room policy could not be verified.",
+        governed: false,
+        capability_state: "control_unavailable",
+      }, 503, origin);
     }
     const governance: AiGovernance = normaliseAiGovernance(aiControl.settings);
     if (!aiControl.is_enabled || !governance.assistant_enabled) {
