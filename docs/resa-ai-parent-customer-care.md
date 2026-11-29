@@ -10,7 +10,7 @@ Automatic routing requires all of the following:
 
 1. School setting `notify_parents_on_student_absence = true`.
 2. RESA Chat enabled for the school.
-3. Customer Care channel allowed by the school's communication policy.
+3. RESA Chat and the separate Customer Care enabled switch are on, and the Customer Care channel is allowed by the school's communication policy.
 4. JETAB Engine Room RESA AI module enabled.
 5. Engine Room capabilities `parent_customer_care` and `attendance_parent_follow_up` both enabled.
 6. A verified active parent portal account, active parent membership, active portal link and active parent-to-student portal-access relationship for the exact learner and guardian.
