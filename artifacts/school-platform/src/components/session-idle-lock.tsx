@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Fingerprint, LockKeyhole, LogOut, ShieldCheck } from "lucide-react";
 import { useLocation } from "wouter";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
 
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const PUBLIC_PATHS = new Set([
@@ -40,6 +40,7 @@ export default function SessionIdleLock() {
   useEffect(() => {
     let alive = true;
     let passkeyTimer: ReturnType<typeof setTimeout> | null = null;
+    if (!hasSupabaseConfig) return;
     const supabase = getSupabaseClient();
 
     void supabase.auth.getSession().then(({ data }) => {
