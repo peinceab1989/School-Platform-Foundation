@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fingerprint, LockKeyhole, LogOut, ShieldCheck } from "lucide-react";
+import { useLocation } from "wouter";
+import { getSupabaseClient } from "@/lib/supabase/client";
+
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const PUBLIC_PATHS = new Set([
+  "/", "/index.html", "/ask-resa", "/about", "/academics", "/activities-gallery",
+  "/admissions", "/contact", "/innovation-technology", "/practical-skills",
+  "/wisdom-inspiration", "/admissions-application", "/external-cbt-registration",
+  "/accept-invitation", "/reset-password",
+]);
+
+function isPortalPath(path: string) {
+  const clean = path.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  return !PUBLIC_PATHS.has(clean);
+}
+
+export default function SessionIdleLock() {
+  const [pathname, setLocation] = useLocation();
+  const [userId, setUserId] = useState("");
+  const [email, setEmail] = useState("");
+  const [locked, setLocked] = useState(false);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lastActivity = useRef(Date.now());
+  const hiddenAt = useRef<number | null>(null);
+
+  const refreshPasskeyAvailability = useCallback(async () => {
+    try {
+      const { data, error: listError } = await (getSupabaseClient().auth as any).passkey.list();
+      if (!listError) setPasskeyAvailable(Array.isArray(data) && data.length > 0);
+    } catch {
+      setPasskeyAvailable(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    let passkeyTimer: ReturnType<typeof setTimeout> | null = null;
+    const supabase = getSupabaseClient();
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!alive || !data.session?.user) return;
+      setUserId(data.session.user.id);
+      setEmail(data.session.user.email ?? "");
+      passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setUserId("");
+        setEmail("");
+        setLocked(false);
+        setPasskeyAvailable(false);
+        setPassword("");
+        return;
+      }
+      if (event === "SIGNED_IN" && session?.user) {
+        setUserId(session.user.id);
+        setEmail(session.user.email ?? "");
+        passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
+      }
+    });
+
+    return () => {
+      alive = false;
+      if (passkeyTimer) clearTimeout(passkeyTimer);
+      subscription.unsubscribe();
+    };
+  }, [refreshPasskeyAvailability]);
+
+  useEffect(() => {
+    if (!userId || !isPortalPath(pathname)) return;
+
+    const markActivity = () => {
+      if (locked || document.visibilityState === "hidden") return;
+      lastActivity.current = Date.now();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt.current = Date.now();
+        return;
+      }
+      const awayFor = hiddenAt.current === null ? 0 : Date.now() - hiddenAt.current;
+      hiddenAt.current = null;
+      if (awayFor >= IDLE_TIMEOUT_MS || Date.now() - lastActivity.current >= IDLE_TIMEOUT_MS) {
+        setError("");
+        setLocked(true);
+      } else if (!locked) {
+        lastActivity.current = Date.now();
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"];
+    events.forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(() => {
+      if (!locked && document.visibilityState !== "hidden" && Date.now() - lastActivity.current >= IDLE_TIMEOUT_MS) {
+        setError("");
+        setLocked(true);
+      }
+    }, 1000);
+
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, markActivity));
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(timer);
+    };
+  }, [userId, pathname, locked]);
+
+  async function unlockWithPasskey() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error: authError } = await (supabase.auth as any).signInWithPasskey();
+      if (authError) throw authError;
+      if (!data?.user?.id || data.user.id !== userId) {
+        await supabase.auth.signOut({ scope: "local" });
+        setLocation("/login");
+        throw new Error("That passkey belongs to a different account. Sign in with the correct RESA account.");
+      }
+      const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+      if (claimsError) throw claimsError;
+      const amr = Array.isArray((claimsData as any)?.claims?.amr) ? (claimsData as any).claims.amr : [];
+      if (!amr.some((entry: any) => entry?.method === "passkey")) {
+        throw new Error("RESA could not confirm a fresh passkey verification. Please try again.");
+      }
+      lastActivity.current = Date.now();
+      setPassword("");
+      setLocked(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Fingerprint/passkey verification was not completed. You can use your password instead.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unlockWithPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !email || !password) return;
+    setBusy(true);
+    setError("");
+    try {
+      const supabase = getSupabaseClient();
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) throw authError;
+      if (data.user?.id !== userId) {
+        await supabase.auth.signOut({ scope: "local" });
+        setLocation("/login");
+        throw new Error("The password belongs to a different account. Please sign in with the original RESA account.");
+      }
+      lastActivity.current = Date.now();
+      setPassword("");
+      setLocked(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Password verification failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!locked) return null;
+
+  return (
+    <div className="fixed inset-0 z-[2000] flex min-h-[100dvh] items-center justify-center bg-slate-950/95 p-4 text-slate-900" role="dialog" aria-modal="true" aria-labelledby="resa-session-lock-title">
+      <section className="w-full max-w-md rounded-3xl border border-emerald-200 bg-white p-6 shadow-2xl sm:p-8">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-900"><LockKeyhole size={30} /></div>
+        <p className="mt-5 text-center text-xs font-black uppercase tracking-[.18em] text-emerald-800">RESA account protection</p>
+        <h1 id="resa-session-lock-title" className="mt-2 text-center text-2xl font-black text-slate-950">Your portal is locked</h1>
+        <p className="mt-2 text-center text-sm leading-6 text-slate-600">RESA was inactive or away for five minutes. Verify your identity to continue as <strong>{email || "your account"}</strong>.</p>
+        {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {passkeyAvailable && <button type="button" onClick={() => void unlockWithPasskey()} disabled={busy} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"><Fingerprint size={19} />{busy ? "Verifying…" : "Unlock with fingerprint / passkey"}</button>}
+        <form onSubmit={unlockWithPassword} className="mt-4 space-y-3">
+          <label className="block text-sm font-bold text-slate-700">Or enter your RESA password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" placeholder="Your account password" /></label>
+          <button type="submit" disabled={busy || !password} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900 bg-white px-4 py-3 font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-50"><ShieldCheck size={18} />{busy ? "Verifying…" : "Unlock with password"}</button>
+        </form>
+        <button type="button" onClick={async () => { await getSupabaseClient().auth.signOut(); setLocation("/login"); }} className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"><LogOut size={16} /> Sign out instead</button>
+      </section>
+    </div>
+  );
+}
