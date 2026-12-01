@@ -59,6 +59,10 @@ export type FoundationAppViewProps = {
   statusText?: string | null;
   membershipsLoading?: boolean;
   accessCheckState?: FoundationAccessCheckState;
+  passkeyOffer?: boolean;
+  passkeyRegistrationBusy?: boolean;
+  onRegisterPasskey: () => void;
+  onDismissPasskeyOffer: () => void;
   onSignIn: (email: string, password: string) => void;
   onSignOut: () => void;
   onRunAccessCheck: () => void;
@@ -505,6 +509,10 @@ function DashboardView({
   statusText,
   membershipsLoading = false,
   accessCheckState = 'idle',
+  passkeyOffer = false,
+  passkeyRegistrationBusy = false,
+  onRegisterPasskey,
+  onDismissPasskeyOffer,
   onSignOut,
   onRunAccessCheck,
 }: Omit<FoundationAppViewProps, 'authState' | 'onSignIn'>) {
@@ -603,6 +611,47 @@ function DashboardView({
           </header>
 
           <div className="foundation-content">
+            {passkeyOffer && (
+              <section
+                className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm"
+                role="status"
+                aria-live="polite"
+                data-testid="passkey-enrolment-offer"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="rounded-xl bg-white p-3 text-emerald-900">
+                    <Fingerprint size={22} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-extrabold text-emerald-950">Protect your RESA account with a passkey</h2>
+                    <p className="mt-1 text-sm leading-6 text-emerald-900">
+                      Register this device once, then use your fingerprint, face recognition or secure screen lock for faster sign-in. Your biometric data stays on your device.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={onRegisterPasskey}
+                    disabled={passkeyRegistrationBusy}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"
+                    data-testid="button-register-passkey-after-login"
+                  >
+                    <Fingerprint size={16} aria-hidden="true" />
+                    {passkeyRegistrationBusy ? 'Setting up passkey…' : 'Set up passkey'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDismissPasskeyOffer}
+                    disabled={passkeyRegistrationBusy}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+                    data-testid="button-dismiss-passkey-offer"
+                  >
+                    Not now
+                  </button>
+                </div>
+              </section>
+            )}
             <div className="foundation-eyebrow">
               <span className="foundation-eyebrow-mark" />
               RESA SCHOOL PORTAL
@@ -898,6 +947,10 @@ export function FoundationAppView(props: FoundationAppViewProps) {
       statusText={props.statusText}
       membershipsLoading={props.membershipsLoading}
       accessCheckState={props.accessCheckState}
+      passkeyOffer={props.passkeyOffer}
+      passkeyRegistrationBusy={props.passkeyRegistrationBusy}
+      onRegisterPasskey={props.onRegisterPasskey}
+      onDismissPasskeyOffer={props.onDismissPasskeyOffer}
       onSignOut={props.onSignOut}
       onRunAccessCheck={props.onRunAccessCheck}
     />
