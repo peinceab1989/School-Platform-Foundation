@@ -24,6 +24,7 @@ export default function SessionIdleLock() {
   const [pathname, setLocation] = useLocation();
   const [userId, setUserId] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [locked, setLocked] = useState(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [password, setPassword] = useState("");
@@ -60,6 +61,7 @@ export default function SessionIdleLock() {
       else if (!stored) writeLastActivity(id, now);
       setUserId(id);
       setEmail(data.session.user.email ?? "");
+      setPhone(data.session.user.phone ?? "");
       passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
     });
 
@@ -67,6 +69,7 @@ export default function SessionIdleLock() {
       if (event === "SIGNED_OUT") {
         setUserId("");
         setEmail("");
+        setPhone("");
         setLocked(false);
         setPasskeyAvailable(false);
         setPassword("");
@@ -79,6 +82,7 @@ export default function SessionIdleLock() {
         writeLastActivity(session.user.id, now);
         setUserId(session.user.id);
         setEmail(session.user.email ?? "");
+        setPhone(session.user.phone ?? "");
         passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
       }
     });
@@ -168,12 +172,13 @@ export default function SessionIdleLock() {
 
   async function unlockWithPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !email || !password) return;
+    if (busy || (!email && !phone) || !password) return;
     setBusy(true);
     setError("");
     try {
       const supabase = getSupabaseClient();
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      const credentials = email ? { email, password } : { phone, password };
+      const { data, error: authError } = await supabase.auth.signInWithPassword(credentials);
       if (authError) throw authError;
       if (data.user?.id !== userId) {
         await supabase.auth.signOut({ scope: "local" });
@@ -200,7 +205,7 @@ export default function SessionIdleLock() {
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-900"><LockKeyhole size={30} /></div>
         <p className="mt-5 text-center text-xs font-black uppercase tracking-[.18em] text-emerald-800">RESA account protection</p>
         <h1 id="resa-session-lock-title" className="mt-2 text-center text-2xl font-black text-slate-950">Your portal is locked</h1>
-        <p className="mt-2 text-center text-sm leading-6 text-slate-600">RESA was inactive or away for five minutes. Verify your identity to continue as <strong>{email || "your account"}</strong>.</p>
+        <p className="mt-2 text-center text-sm leading-6 text-slate-600">RESA was inactive or away for five minutes. Verify your identity to continue as <strong>{email || phone || "your account"}</strong>.</p>
         {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {passkeyAvailable && <button type="button" onClick={() => void unlockWithPasskey()} disabled={busy} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"><Fingerprint size={19} />{busy ? "Verifying…" : "Unlock with fingerprint / passkey"}</button>}
         <form onSubmit={unlockWithPassword} className="mt-4 space-y-3">
