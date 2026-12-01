@@ -26,7 +26,9 @@ export default function SessionIdleLock() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lastActivity = useRef(Date.now());
+  const lastPersisted = useRef(0);
   const hiddenAt = useRef<number | null>(null);
+  const activityKey = (id: string) => `resa:last-activity:${id}`;
 
   const refreshPasskeyAvailability = useCallback(async () => {
     try {
@@ -45,14 +47,25 @@ export default function SessionIdleLock() {
 
     void supabase.auth.getSession().then(({ data }) => {
       if (!alive || !data.session?.user) return;
-      setUserId(data.session.user.id);
+      const id = data.session.user.id;
+      const now = Date.now();
+      const stored = Number(window.localStorage.getItem(activityKey(id)) || 0);
+      const lastSeen = Number.isFinite(stored) && stored > 0 ? stored : now;
+      lastActivity.current = lastSeen;
+      lastPersisted.current = lastSeen;
+      if (now - lastSeen >= IDLE_TIMEOUT_MS) setLocked(true);
+      else if (!stored) window.localStorage.setItem(activityKey(id), String(now));
+      setUserId(id);
       setEmail(data.session.user.email ?? "");
       passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
-        setUserId("");
+        setUserId(current => {
+          if (current) window.localStorage.removeItem(activityKey(current));
+          return "";
+        });
         setEmail("");
         setLocked(false);
         setPasskeyAvailable(false);
@@ -60,6 +73,10 @@ export default function SessionIdleLock() {
         return;
       }
       if (event === "SIGNED_IN" && session?.user) {
+        const now = Date.now();
+        lastActivity.current = now;
+        lastPersisted.current = now;
+        window.localStorage.setItem(activityKey(session.user.id), String(now));
         setUserId(session.user.id);
         setEmail(session.user.email ?? "");
         passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
@@ -78,11 +95,17 @@ export default function SessionIdleLock() {
 
     const markActivity = () => {
       if (locked || document.visibilityState === "hidden") return;
-      lastActivity.current = Date.now();
+      const now = Date.now();
+      lastActivity.current = now;
+      if (now - lastPersisted.current >= 15000) {
+        window.localStorage.setItem(activityKey(userId), String(now));
+        lastPersisted.current = now;
+      }
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         hiddenAt.current = Date.now();
+        window.localStorage.setItem(activityKey(userId), String(lastActivity.current));
         return;
       }
       const awayFor = hiddenAt.current === null ? 0 : Date.now() - hiddenAt.current;
@@ -132,6 +155,8 @@ export default function SessionIdleLock() {
         throw new Error("RESA could not confirm a fresh passkey verification. Please try again.");
       }
       lastActivity.current = Date.now();
+      lastPersisted.current = lastActivity.current;
+      window.localStorage.setItem(activityKey(userId), String(lastActivity.current));
       setPassword("");
       setLocked(false);
     } catch (e) {
