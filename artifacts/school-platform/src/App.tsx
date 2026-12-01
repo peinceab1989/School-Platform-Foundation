@@ -27,6 +27,7 @@ import {
 import AdminPortalShell from '@/components/admin-portal-shell';
 import ResaAssistantWidget from '@/components/resa-assistant-widget';
 import PasskeySetupPrompt from '@/components/passkey-setup-prompt';
+import SessionIdleLock from '@/components/session-idle-lock';
 import TechnicalSupportLauncher from '@/components/technical-support-launcher';
 const TechnicalSupportPage = lazy(() => import('@/pages/technical-support'));
 const TechnicalOperationsPage = lazy(() => import('@/pages/technical-operations'));
@@ -3885,6 +3886,7 @@ function App() {
           <TechnicalSupportLauncher />
           <ResaAssistantWidget />
           <PasskeySetupPrompt />
+          <SessionIdleLock />
         </Suspense>
       </WouterRouter>
     </QueryClientProvider>

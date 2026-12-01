@@ -26,6 +26,7 @@ export default function SessionIdleLock() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [locked, setLocked] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,7 +47,7 @@ export default function SessionIdleLock() {
   useEffect(() => {
     let alive = true;
     let passkeyTimer: ReturnType<typeof setTimeout> | null = null;
-    if (!hasSupabaseConfig) return;
+    if (!hasSupabaseConfig) { setSessionChecked(true); return; }
     const supabase = getSupabaseClient();
 
     void supabase.auth.getSession().then(({ data }) => {
@@ -63,6 +64,10 @@ export default function SessionIdleLock() {
       setEmail(data.session.user.email ?? "");
       setPhone(data.session.user.phone ?? "");
       passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
+    }).catch(() => {
+      // Do not expose a protected workspace while the saved session is unresolved.
+    }).finally(() => {
+      if (alive) setSessionChecked(true);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -197,6 +202,13 @@ export default function SessionIdleLock() {
     }
   }
 
+  if (isPortalPath(pathname) && !sessionChecked) {
+    return (
+      <div className="fixed inset-0 z-[2000] flex min-h-[100dvh] items-center justify-center bg-slate-950 p-4 text-white" role="status" aria-live="polite">
+        <div className="text-center"><LockKeyhole size={30} className="mx-auto mb-3" /><p className="font-bold">Checking your RESA session…</p><p className="mt-1 text-sm text-slate-300">Your protected workspace will open after the security check.</p></div>
+      </div>
+    );
+  }
   if (!locked) return null;
 
   return (
