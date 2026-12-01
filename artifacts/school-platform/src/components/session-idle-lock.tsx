@@ -4,6 +4,11 @@ import { useLocation } from "wouter";
 import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
 
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const activityStorageKey = (id: string) => `resa:last-activity:${id}`;
+function readLastActivity(id: string) { try { return Number(window.localStorage.getItem(activityStorageKey(id)) || 0); } catch { return 0; } }
+function writeLastActivity(id: string, value: number) { try { window.localStorage.setItem(activityStorageKey(id), String(value)); } catch { /* Storage may be unavailable; the in-memory timer still protects this page. */ } }
+function clearLastActivity(id: string) { try { window.localStorage.removeItem(activityStorageKey(id)); } catch { /* Ignore storage restrictions. */ } }
+
 const PUBLIC_PATHS = new Set([
   "/", "/index.html", "/ask-resa", "/about", "/academics", "/activities-gallery",
   "/admissions", "/contact", "/innovation-technology", "/practical-skills",
@@ -28,7 +33,6 @@ export default function SessionIdleLock() {
   const lastActivity = useRef(Date.now());
   const lastPersisted = useRef(0);
   const hiddenAt = useRef<number | null>(null);
-  const activityKey = (id: string) => `resa:last-activity:${id}`;
 
   const refreshPasskeyAvailability = useCallback(async () => {
     try {
@@ -49,12 +53,12 @@ export default function SessionIdleLock() {
       if (!alive || !data.session?.user) return;
       const id = data.session.user.id;
       const now = Date.now();
-      const stored = Number(window.localStorage.getItem(activityKey(id)) || 0);
+      const stored = readLastActivity(id);
       const lastSeen = Number.isFinite(stored) && stored > 0 ? stored : now;
       lastActivity.current = lastSeen;
       lastPersisted.current = lastSeen;
       if (now - lastSeen >= IDLE_TIMEOUT_MS) setLocked(true);
-      else if (!stored) window.localStorage.setItem(activityKey(id), String(now));
+      else if (!stored) writeLastActivity(id, now);
       setUserId(id);
       setEmail(data.session.user.email ?? "");
       passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
@@ -63,7 +67,7 @@ export default function SessionIdleLock() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         setUserId(current => {
-          if (current) window.localStorage.removeItem(activityKey(current));
+          if (current) clearLastActivity(current);
           return "";
         });
         setEmail("");
@@ -76,7 +80,7 @@ export default function SessionIdleLock() {
         const now = Date.now();
         lastActivity.current = now;
         lastPersisted.current = now;
-        window.localStorage.setItem(activityKey(session.user.id), String(now));
+        writeLastActivity(session.user.id, now);
         setUserId(session.user.id);
         setEmail(session.user.email ?? "");
         passkeyTimer = setTimeout(() => { if (alive) void refreshPasskeyAvailability(); }, 0);
@@ -98,14 +102,14 @@ export default function SessionIdleLock() {
       const now = Date.now();
       lastActivity.current = now;
       if (now - lastPersisted.current >= 15000) {
-        window.localStorage.setItem(activityKey(userId), String(now));
+        writeLastActivity(userId, now);
         lastPersisted.current = now;
       }
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         hiddenAt.current = Date.now();
-        window.localStorage.setItem(activityKey(userId), String(lastActivity.current));
+        writeLastActivity(userId, lastActivity.current);
         return;
       }
       const awayFor = hiddenAt.current === null ? 0 : Date.now() - hiddenAt.current;
@@ -156,7 +160,7 @@ export default function SessionIdleLock() {
       }
       lastActivity.current = Date.now();
       lastPersisted.current = lastActivity.current;
-      window.localStorage.setItem(activityKey(userId), String(lastActivity.current));
+      writeLastActivity(userId, lastActivity.current);
       setPassword("");
       setLocked(false);
     } catch (e) {
@@ -177,10 +181,12 @@ export default function SessionIdleLock() {
       if (authError) throw authError;
       if (data.user?.id !== userId) {
         await supabase.auth.signOut({ scope: "local" });
-        setLocation("/login");
+        setLocation("/portal");
         throw new Error("The password belongs to a different account. Please sign in with the original RESA account.");
       }
       lastActivity.current = Date.now();
+      lastPersisted.current = lastActivity.current;
+      writeLastActivity(userId, lastActivity.current);
       setPassword("");
       setLocked(false);
     } catch (e) {
