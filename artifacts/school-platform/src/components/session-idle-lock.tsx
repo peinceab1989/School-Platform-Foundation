@@ -211,7 +211,7 @@ export default function SessionIdleLock() {
           <label className="block text-sm font-bold text-slate-700">Or enter your RESA password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" placeholder="Your account password" /></label>
           <button type="submit" disabled={busy || !password} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900 bg-white px-4 py-3 font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-50"><ShieldCheck size={18} />{busy ? "Verifying…" : "Unlock with password"}</button>
         </form>
-        <button type="button" onClick={async () => { await getSupabaseClient().auth.signOut(); setLocation("/login"); }} className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"><LogOut size={16} /> Sign out instead</button>
+        <button type="button" onClick={async () => { await getSupabaseClient().auth.signOut(); setLocation("/portal"); }} className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"><LogOut size={16} /> Sign out instead</button>
       </section>
     </div>
   );
