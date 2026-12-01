@@ -15,7 +15,19 @@ create policy "Nexus owner updates RESA support tickets"
   for update
   to authenticated
   using (public.is_nexus_owner())
-  with check (public.is_nexus_owner());
+  with check (
+    public.is_nexus_owner()
+    and (
+      assigned_to is null
+      or exists (
+        select 1 from public.school_memberships sm
+        where sm.school_id = resa_support_tickets.school_id
+          and sm.user_id = resa_support_tickets.assigned_to
+          and sm.status = 'active'
+          and sm.role in ('admin','teacher')
+      )
+    )
+  );
 
 drop policy if exists "Nexus owner reads all RESA support replies" on public.resa_support_ticket_replies;
 create policy "Nexus owner reads all RESA support replies"
