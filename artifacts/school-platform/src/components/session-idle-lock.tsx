@@ -7,13 +7,13 @@ const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const PUBLIC_PATHS = new Set([
   "/", "/index.html", "/ask-resa", "/about", "/academics", "/activities-gallery",
   "/admissions", "/contact", "/innovation-technology", "/practical-skills",
-  "/wisdom-inspiration", "/admissions-application", "/external-cbt-registration",
-  "/accept-invitation", "/reset-password",
+  "/wisdom-inspiration", "/admissions-apply", "/external-cbt-registration",
+  "/maps", "/accept-invitation", "/reset-password",
 ]);
 
 function isPortalPath(path: string) {
   const clean = path.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
-  return !PUBLIC_PATHS.has(clean);
+  return !PUBLIC_PATHS.has(clean) && !clean.startsWith("/pages/") && !clean.startsWith("/updates/");
 }
 
 export default function SessionIdleLock() {
@@ -121,7 +121,7 @@ export default function SessionIdleLock() {
       if (authError) throw authError;
       if (!data?.user?.id || data.user.id !== userId) {
         await supabase.auth.signOut({ scope: "local" });
-        setLocation("/login");
+        setLocation("/portal");
         throw new Error("That passkey belongs to a different account. Sign in with the correct RESA account.");
       }
       const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
