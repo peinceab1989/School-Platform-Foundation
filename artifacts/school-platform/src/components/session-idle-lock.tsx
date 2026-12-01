@@ -7,7 +7,6 @@ const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 const activityStorageKey = (id: string) => `resa:last-activity:${id}`;
 function readLastActivity(id: string) { try { return Number(window.localStorage.getItem(activityStorageKey(id)) || 0); } catch { return 0; } }
 function writeLastActivity(id: string, value: number) { try { window.localStorage.setItem(activityStorageKey(id), String(value)); } catch { /* Storage may be unavailable; the in-memory timer still protects this page. */ } }
-function clearLastActivity(id: string) { try { window.localStorage.removeItem(activityStorageKey(id)); } catch { /* Ignore storage restrictions. */ } }
 
 const PUBLIC_PATHS = new Set([
   "/", "/index.html", "/ask-resa", "/about", "/academics", "/activities-gallery",
@@ -66,10 +65,7 @@ export default function SessionIdleLock() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
-        setUserId(current => {
-          if (current) clearLastActivity(current);
-          return "";
-        });
+        setUserId("");
         setEmail("");
         setLocked(false);
         setPasskeyAvailable(false);
