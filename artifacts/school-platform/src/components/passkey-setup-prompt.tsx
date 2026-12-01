@@ -77,7 +77,7 @@ export default function PasskeySetupPrompt() {
 
   return (
     <aside
-      className="fixed inset-x-3 bottom-4 z-[1005] mx-auto max-w-xl rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xl sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[min(100%-2rem,34rem)]"
+      className="fixed inset-x-3 bottom-4 z-[1005] mx-auto w-auto max-w-xl rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xl sm:bottom-5 sm:left-auto sm:right-5 sm:w-full"
       role="status"
       aria-live="polite"
       data-testid="resa-passkey-setup-prompt"
