@@ -92,7 +92,7 @@ export default function PasskeySetupPrompt() {
           </h2>
           <p className="mt-1 text-sm leading-6 text-slate-700">
             {visible
-              ? 'Register this device once, then use your fingerprint, face recognition or secure screen lock for faster sign-in. Your biometric data stays on your device.'
+              ? (message || 'Register this device once, then use your fingerprint, face recognition or secure screen lock for faster sign-in. Your biometric data stays on your device.')
               : message}
           </p>
           {visible && (
