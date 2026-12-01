@@ -2199,6 +2199,8 @@ function FoundationPage() {
   const [authState, setAuthState] = useState<FoundationAuthState>(
     hasSupabaseConfig ? 'loading' : 'needs-config',
   );
+  const [passkeyOffer, setPasskeyOffer] = useState(false);
+  const [passkeyRegistrationBusy, setPasskeyRegistrationBusy] = useState(false);
 
   const [memberships, setMemberships] = useState<FoundationMembership[]>([]);
   const [membershipsLoading, setMembershipsLoading] = useState(false);
@@ -2891,10 +2893,19 @@ function FoundationPage() {
     setAuthState('loading');
     setErrorText(null);
     setStatusText(null);
+    setPasskeyOffer(false);
 
     try {
       const identifier = email.trim();
       const supabase = getSupabaseClient();
+      const updatePasskeyOffer = async () => {
+        try {
+          const { data, error } = await (supabase.auth as any).passkey.list();
+          if (!error && Array.isArray(data)) setPasskeyOffer(data.length === 0);
+        } catch {
+          // Passkey discovery is optional; never block a valid password sign-in.
+        }
+      };
 
       // Try a real Auth email first (invited parents and staff use this path).
       // If it is not an Auth email, resolve it as a parent's current contact email;
@@ -2904,7 +2915,10 @@ function FoundationPage() {
           email: identifier.toLowerCase(),
           password,
         });
-        if (!emailError) return true;
+        if (!emailError) {
+          await updatePasskeyOffer();
+          return true;
+        }
 
         const { data, error } = await supabase.functions.invoke('resa-login-by-id', {
           body: { login_id: identifier, password },
@@ -2923,6 +2937,7 @@ function FoundationPage() {
           setErrorText('Your credentials were accepted, but the secure session could not be started. Please try again.');
           return false;
         }
+        await updatePasskeyOffer();
         return true;
       }
 
@@ -2951,6 +2966,7 @@ function FoundationPage() {
         return false;
       }
 
+      await updatePasskeyOffer();
       return true;
     } catch (error) {
       setAuthState('signed-out');
@@ -2963,9 +2979,34 @@ function FoundationPage() {
     }
   }, []);
 
+  const registerPasskeyFromOffer = useCallback(async () => {
+    if (passkeyRegistrationBusy) return;
+    setPasskeyRegistrationBusy(true);
+    setErrorText(null);
+    setStatusText(null);
+    try {
+      const auth = getSupabaseClient().auth as any;
+      const { data, error } = await auth.registerPasskey();
+      if (error) throw error;
+      if (!data?.id) throw new Error('RESA did not confirm the passkey registration.');
+      setPasskeyOffer(false);
+      setStatusText('Your RESA passkey is registered. You can use your fingerprint, face recognition or device screen lock the next time you sign in.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Passkey registration could not be completed.';
+      setErrorText(/notallowederror|cancelled|canceled/i.test(message)
+        ? 'Passkey setup was cancelled or not completed. Your password sign-in is still available; you can try again from Passkeys & Attendance.'
+        : message);
+    } finally {
+      setPasskeyRegistrationBusy(false);
+    }
+  }, [passkeyRegistrationBusy]);
+
+  const dismissPasskeyOffer = useCallback(() => setPasskeyOffer(false), []);
+
   const signOut = useCallback(async () => {
     setErrorText(null);
     setStatusText(null);
+    setPasskeyOffer(false);
 
     // Clear protected UI state immediately so a slow network request cannot
     // leave the previous account's dashboard visible after Sign out is tapped.
@@ -3486,6 +3527,10 @@ function FoundationPage() {
         membershipsLoading={membershipsLoading}
         accessCheckState={accessCheckState}
         onSignIn={(email, password) => void signIn(email, password)}
+        passkeyOffer={passkeyOffer}
+        passkeyRegistrationBusy={passkeyRegistrationBusy}
+        onRegisterPasskey={() => void registerPasskeyFromOffer()}
+        onDismissPasskeyOffer={dismissPasskeyOffer}
         onSignOut={() => void signOut()}
         onRunAccessCheck={() => void runAccessCheck()}
       />
