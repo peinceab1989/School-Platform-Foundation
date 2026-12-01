@@ -21,6 +21,7 @@ export default function JetabSupportInbox() {
   const [selectedId, setSelectedId] = useState("");
   const [replies, setReplies] = useState<Reply[]>([]);
   const [assignees, setAssignees] = useState<Assignee[]>([]);
+  const [reporterDisplay, setReporterDisplay] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -79,13 +80,16 @@ export default function JetabSupportInbox() {
       if (replyResult.error) throw replyResult.error;
       if (membershipResult.error) throw membershipResult.error;
       const memberRows = membershipResult.data ?? [];
-      const ids = memberRows.map((m: any) => m.user_id);
+      const ids = [...new Set([...memberRows.map((m: any) => m.user_id), active.reporter_user_id])];
       const peopleResult = ids.length
         ? await db.from("people").select("user_id,first_name,last_name,email").in("user_id", ids)
         : { data: [], error: null };
       if (peopleResult.error) throw peopleResult.error;
       if (!alive) return;
       setReplies((replyResult.data ?? []) as Reply[]);
+      const reporter = (peopleResult.data ?? []).find((person: any) => person.user_id === active.reporter_user_id);
+      const reporterName = reporter ? [reporter.first_name, reporter.last_name].filter(Boolean).join(" ").trim() : "";
+      setReporterDisplay(reporterName ? (reporter.email ? reporterName + " · " + reporter.email : reporterName) : reporter?.email || active.reporter_user_id);
       setAssignees(memberRows.map((m: any) => {
         const p = (peopleResult.data ?? []).find((person: any) => person.user_id === m.user_id);
         return { user_id:m.user_id, role:m.role, name:p ? [p.first_name,p.last_name].filter(Boolean).join(" ") || p.email || m.user_id : m.user_id };
@@ -166,7 +170,7 @@ export default function JetabSupportInbox() {
         </section>
         <section className="min-w-0 rounded-2xl border bg-white p-4 sm:p-5">
           {!active ? <div className="flex min-h-48 flex-col items-center justify-center text-center text-slate-500"><AlertCircle size={28}/><p className="mt-3 text-sm">Select a report to investigate and manage its resolution.</p></div> : <>
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4"><div><p className="text-xs font-black text-emerald-900">RESA-{active.ticket_number} · {active.category.replaceAll("_"," ")}</p><h4 className="mt-1 text-lg font-black">{active.title}</h4><p className="mt-1 text-xs text-slate-500">Reported {dateText(active.created_at)} · {active.reporter_role} · Account {active.reporter_user_id}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">{statusNames[active.status]??active.status}</span></div>
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4"><div><p className="text-xs font-black text-emerald-900">RESA-{active.ticket_number} · {active.category.replaceAll("_"," ")}</p><h4 className="mt-1 text-lg font-black">{active.title}</h4><p className="mt-1 text-xs text-slate-500">Reported {dateText(active.created_at)} · {active.reporter_role} · {reporterDisplay || active.reporter_user_id}</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">{statusNames[active.status]??active.status}</span></div>
             <div className="mt-4 rounded-xl bg-slate-50 p-4"><p className="whitespace-pre-wrap text-sm leading-6">{active.description}</p>{active.page_url&&<a href={active.page_url} target="_blank" rel="noreferrer" className="mt-3 inline-block break-all text-xs font-semibold text-emerald-800 underline">Open reported portal page</a>}</div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-bold text-slate-600">Status<select value={status} onChange={e=>setStatus(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5 text-sm">{statuses.map(s=><option key={s} value={s}>{statusNames[s]}</option>)}</select></label>
