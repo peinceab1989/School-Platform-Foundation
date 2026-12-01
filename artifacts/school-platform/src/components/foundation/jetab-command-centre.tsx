@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import JetabSupportInbox from '@/components/foundation/jetab-support-inbox';
 
 type ActivityRow = {
   id: string;
@@ -49,7 +50,7 @@ type CaseRow = {
   created_at: string;
 };
 
-type Tab = 'activity' | 'people' | 'compliance';
+type Tab = 'activity' | 'people' | 'compliance' | 'support';
 
 const panel: CSSProperties = {
   background: '#fff',
@@ -432,6 +433,7 @@ export default function JetabCommandCentre({ ownerUserId }: { ownerUserId: strin
           ['activity', 'Daily activity'],
           ['people', 'People and access'],
           ['compliance', 'Queries and warnings'],
+          ['support', 'Issues & complaints'],
         ] as [Tab, string][]).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setTab(key)} style={tab === key ? actionButton : mutedButton}>{label}</button>
         ))}
@@ -531,6 +533,8 @@ export default function JetabCommandCentre({ ownerUserId }: { ownerUserId: strin
         </article>)}
         <p style={{ fontSize: 12, color: '#68766b', marginTop: 12 }}>Formal notices are delivered through the RESA in-app messaging channel when available. Recipients can review the case and submit a time-stamped response in My Queries and Warnings. Management must review the evidence and response before recording a decision; an issued query is not a finding of guilt. An independent appeal workflow is not yet included.</p>
       </>}
+
+      {tab === 'support' && <JetabSupportInbox />}
     </section>
   );
 }
