@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LifeBuoy } from "lucide-react";
 import { getSupabaseClient, hasSupabaseConfig } from "@/lib/supabase/client";
-import SessionIdleLock from "@/components/session-idle-lock";
 
 export default function TechnicalSupportLauncher() {
   const [visible, setVisible] = useState(false);
@@ -40,7 +39,6 @@ export default function TechnicalSupportLauncher() {
 
   return (
     <>
-      <SessionIdleLock />
       {visible && (
         <Link href="/technical-support" aria-label="Report an issue or request maintenance" className="fixed bottom-5 left-4 z-[80] inline-flex items-center gap-2 rounded-full border border-emerald-700 bg-white px-4 py-3 text-sm font-extrabold text-emerald-950 shadow-xl transition hover:-translate-y-0.5 hover:bg-emerald-50">
           <LifeBuoy size={18} />
