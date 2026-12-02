@@ -157,11 +157,19 @@ export default function SessionIdleLock() {
         setLocation("/portal");
         throw new Error("That passkey belongs to a different account. Sign in with the correct RESA account.");
       }
-      const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+      // Verify the exact access token returned by this passkey ceremony.
+      // Reading the implicit current session here can race with Supabase's
+      // SIGNED_IN event and inspect the previous token on the first attempt.
+      const passkeyAccessToken = data.session?.access_token;
+      if (!passkeyAccessToken) {
+        throw new Error("RESA could not complete the passkey session. Please try again or use your password.");
+      }
+      const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(passkeyAccessToken);
       if (claimsError) throw claimsError;
-      const amr = Array.isArray((claimsData as any)?.claims?.amr) ? (claimsData as any).claims.amr : [];
-      if (!amr.some((entry: any) => entry?.method === "passkey")) {
-        throw new Error("RESA could not confirm a fresh passkey verification. Please try again.");
+      const verifiedClaims = (claimsData as any)?.claims ?? {};
+      const amr = Array.isArray(verifiedClaims.amr) ? verifiedClaims.amr : [];
+      if (verifiedClaims.sub !== userId || !amr.some((entry: any) => entry?.method === "passkey")) {
+        throw new Error("RESA could not confirm this account's fresh passkey verification. Please try again.");
       }
       lastActivity.current = Date.now();
       lastPersisted.current = lastActivity.current;
