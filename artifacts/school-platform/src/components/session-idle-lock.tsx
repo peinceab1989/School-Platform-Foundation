@@ -55,11 +55,14 @@ export default function SessionIdleLock() {
       const id = data.session.user.id;
       const now = Date.now();
       const stored = readLastActivity(id);
-      const lastSeen = Number.isFinite(stored) && stored > 0 ? stored : now;
+      const hasStoredActivity = Number.isFinite(stored) && stored > 0;
+      const lastSeen = hasStoredActivity ? stored : now;
       lastActivity.current = lastSeen;
       lastPersisted.current = lastSeen;
-      if (now - lastSeen >= IDLE_TIMEOUT_MS) setLocked(true);
-      else if (!stored) writeLastActivity(id, now);
+      // Fail closed when an existing authenticated session has no activity
+      // record. This commonly happens after Android kills/restores a tab or
+      // when browser storage is unavailable; never treat it as a fresh login.
+      if (!hasStoredActivity || now - lastSeen >= IDLE_TIMEOUT_MS) setLocked(true);
       setUserId(id);
       setEmail(data.session.user.email ?? "");
       setPhone(data.session.user.phone ?? "");
@@ -139,7 +142,12 @@ export default function SessionIdleLock() {
       }
       resumeFromAway();
     };
+    const onBlur = () => {
+      hiddenAt.current = Date.now();
+      writeLastActivity(userId, lastActivity.current);
+    };
     const onPageHide = () => {
+      hiddenAt.current = Date.now();
       writeLastActivity(userId, lastActivity.current);
     };
 
@@ -148,6 +156,7 @@ export default function SessionIdleLock() {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pageshow", resumeFromAway);
     window.addEventListener("focus", resumeFromAway);
+    window.addEventListener("blur", onBlur);
     window.addEventListener("pagehide", onPageHide);
     const timer = window.setInterval(() => {
       if (!locked && document.visibilityState !== "hidden" && Date.now() - lastActivity.current >= IDLE_TIMEOUT_MS) {
@@ -161,6 +170,7 @@ export default function SessionIdleLock() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pageshow", resumeFromAway);
       window.removeEventListener("focus", resumeFromAway);
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("pagehide", onPageHide);
       window.clearInterval(timer);
     };
