@@ -36,6 +36,10 @@ export default function SessionIdleLock() {
   const lastPersisted = useRef(0);
   const hiddenAt = useRef<number | null>(null);
   const autoPasskeyAttempted = useRef(false);
+  // A ref-based mutex closes the gap before React commits the busy state.
+  // It prevents the automatic resume prompt and a rapid manual tap from
+  // starting two WebAuthn ceremonies at the same time.
+  const authenticationInFlight = useRef(false);
 
   const refreshPasskeyAvailability = useCallback(async () => {
     try {
@@ -189,7 +193,8 @@ export default function SessionIdleLock() {
   }, [userId, pathname, locked]);
 
   async function unlockWithPasskey() {
-    if (busy) return;
+    if (authenticationInFlight.current) return;
+    authenticationInFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -224,13 +229,15 @@ export default function SessionIdleLock() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fingerprint/passkey verification was not completed. You can use your password instead.");
     } finally {
+      authenticationInFlight.current = false;
       setBusy(false);
     }
   }
 
   async function unlockWithPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || (!email && !phone) || !password) return;
+    if (authenticationInFlight.current || (!email && !phone) || !password) return;
+    authenticationInFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -251,6 +258,7 @@ export default function SessionIdleLock() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Password verification failed. Please try again.");
     } finally {
+      authenticationInFlight.current = false;
       setBusy(false);
     }
   }
