@@ -111,25 +111,44 @@ export default function SessionIdleLock() {
         lastPersisted.current = now;
       }
     };
+    // Android browsers can suspend a tab without reliably delivering every
+    // visibility event. Reconcile both the in-memory and persisted activity
+    // timestamps whenever the document is restored or regains focus.
+    const resumeFromAway = () => {
+      if (locked || document.visibilityState === "hidden") return;
+      const now = Date.now();
+      const stored = readLastActivity(userId);
+      const lastSeen = Math.max(lastActivity.current, Number.isFinite(stored) ? stored : 0);
+      const awayFor = hiddenAt.current === null ? 0 : now - hiddenAt.current;
+      hiddenAt.current = null;
+      if (awayFor >= IDLE_TIMEOUT_MS || now - lastSeen >= IDLE_TIMEOUT_MS) {
+        setError("");
+        setLocked(true);
+        return;
+      }
+      // Returning within the allowed window counts as renewed presence.
+      lastActivity.current = now;
+      lastPersisted.current = now;
+      writeLastActivity(userId, now);
+    };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         hiddenAt.current = Date.now();
         writeLastActivity(userId, lastActivity.current);
         return;
       }
-      const awayFor = hiddenAt.current === null ? 0 : Date.now() - hiddenAt.current;
-      hiddenAt.current = null;
-      if (awayFor >= IDLE_TIMEOUT_MS || Date.now() - lastActivity.current >= IDLE_TIMEOUT_MS) {
-        setError("");
-        setLocked(true);
-      } else if (!locked) {
-        lastActivity.current = Date.now();
-      }
+      resumeFromAway();
+    };
+    const onPageHide = () => {
+      writeLastActivity(userId, lastActivity.current);
     };
 
     const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"];
     events.forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", resumeFromAway);
+    window.addEventListener("focus", resumeFromAway);
+    window.addEventListener("pagehide", onPageHide);
     const timer = window.setInterval(() => {
       if (!locked && document.visibilityState !== "hidden" && Date.now() - lastActivity.current >= IDLE_TIMEOUT_MS) {
         setError("");
@@ -140,6 +159,9 @@ export default function SessionIdleLock() {
     return () => {
       events.forEach((name) => window.removeEventListener(name, markActivity));
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pageshow", resumeFromAway);
+      window.removeEventListener("focus", resumeFromAway);
+      window.removeEventListener("pagehide", onPageHide);
       window.clearInterval(timer);
     };
   }, [userId, pathname, locked]);
