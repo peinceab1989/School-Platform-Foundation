@@ -29,11 +29,13 @@ export default function SessionIdleLock() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lastActivity = useRef(Date.now());
   const lastPersisted = useRef(0);
   const hiddenAt = useRef<number | null>(null);
+  const autoPasskeyAttempted = useRef(false);
 
   const refreshPasskeyAvailability = useCallback(async () => {
     try {
@@ -43,6 +45,14 @@ export default function SessionIdleLock() {
       setPasskeyAvailable(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!locked || !passkeyAvailable || autoPasskeyAttempted.current) return;
+    autoPasskeyAttempted.current = true;
+    // Prompt for the registered passkey immediately when the app resumes.
+    // If the browser requires a user gesture, the visible retry remains available.
+    void unlockWithPasskey();
+  }, [locked, passkeyAvailable]);
 
   useEffect(() => {
     let alive = true;
@@ -81,6 +91,8 @@ export default function SessionIdleLock() {
         setLocked(false);
         setPasskeyAvailable(false);
         setPassword("");
+        setShowPassword(false);
+        autoPasskeyAttempted.current = false;
         return;
       }
       if (event === "SIGNED_IN" && session?.user) {
@@ -207,6 +219,7 @@ export default function SessionIdleLock() {
       lastPersisted.current = lastActivity.current;
       writeLastActivity(userId, lastActivity.current);
       setPassword("");
+      setShowPassword(false);
       setLocked(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Fingerprint/passkey verification was not completed. You can use your password instead.");
@@ -254,17 +267,22 @@ export default function SessionIdleLock() {
   return (
     <div className="fixed inset-0 z-[2000] flex min-h-[100dvh] items-center justify-center bg-slate-950/95 p-4 text-slate-900" role="dialog" aria-modal="true" aria-labelledby="resa-session-lock-title">
       <section className="w-full max-w-md rounded-3xl border border-emerald-200 bg-white p-6 shadow-2xl sm:p-8">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-900"><LockKeyhole size={30} /></div>
-        <p className="mt-5 text-center text-xs font-black uppercase tracking-[.18em] text-emerald-800">RESA account protection</p>
-        <h1 id="resa-session-lock-title" className="mt-2 text-center text-2xl font-black text-slate-950">Your portal is locked</h1>
-        <p className="mt-2 text-center text-sm leading-6 text-slate-600">RESA was inactive or away for five minutes. Verify your identity to continue as <strong>{email || phone || "your account"}</strong>.</p>
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-900"><Fingerprint size={32} /></div>
+        <p className="mt-5 text-center text-xs font-black uppercase tracking-[.18em] text-emerald-800">RESA secure sign-in</p>
+        <h1 id="resa-session-lock-title" className="mt-2 text-center text-2xl font-black text-slate-950">Verify it’s you</h1>
+        <p className="mt-2 text-center text-sm leading-6 text-slate-600">Confirm your identity to continue as <strong>{email || phone || "your account"}</strong>.</p>
         {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {passkeyAvailable && <button type="button" onClick={() => void unlockWithPasskey()} disabled={busy} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"><Fingerprint size={19} />{busy ? "Verifying…" : "Unlock with fingerprint / passkey"}</button>}
-        <form onSubmit={unlockWithPassword} className="mt-4 space-y-3">
-          <label className="block text-sm font-bold text-slate-700">Or enter your RESA password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" placeholder="Your account password" /></label>
-          <button type="submit" disabled={busy || !password} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900 bg-white px-4 py-3 font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-50"><ShieldCheck size={18} />{busy ? "Verifying…" : "Unlock with password"}</button>
-        </form>
-        <button type="button" onClick={async () => { await getSupabaseClient().auth.signOut(); setLocation("/portal"); }} className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"><LogOut size={16} /> Sign out instead</button>
+        {passkeyAvailable && <button type="button" onClick={() => void unlockWithPasskey()} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"><Fingerprint size={21} />{busy ? "Waiting for fingerprint…" : "Use fingerprint"}</button>}
+        {!showPassword ? (
+          <button type="button" onClick={() => { setShowPassword(true); setError(""); }} className="mt-3 flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 font-bold text-slate-800 hover:bg-slate-50">Use password instead</button>
+        ) : (
+          <form onSubmit={unlockWithPassword} className="mt-4 space-y-3">
+            <label className="block text-sm font-bold text-slate-700">RESA account password<input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} required className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100" placeholder="Enter your password" /></label>
+            <button type="submit" disabled={busy || !password} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-900 bg-white px-4 py-3 font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-50"><ShieldCheck size={18} />{busy ? "Verifying…" : "Continue with password"}</button>
+            {passkeyAvailable && <button type="button" onClick={() => { setShowPassword(false); setPassword(""); setError(""); }} className="w-full py-2 text-sm font-semibold text-emerald-900">Back to fingerprint</button>}
+          </form>
+        )}
+        <button type="button" onClick={async () => { await getSupabaseClient().auth.signOut(); setLocation("/portal"); }} className="mt-4 flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"><LogOut size={16} /> Sign out</button>
       </section>
     </div>
   );
