@@ -3867,6 +3867,34 @@ function AppRoutes() {
   );
 }
 
+function PublicWebsiteAssistant() {
+  const [location] = useLocation();
+  const pathname = normalizePath(location);
+  const isPublicWebsitePage =
+    pathname === '/' ||
+    pathname === '/index.html' ||
+    pathname === '/ask-resa' ||
+    pathname === '/about' ||
+    pathname === '/academics' ||
+    pathname === '/innovation-technology' ||
+    pathname === '/practical-skills' ||
+    pathname === '/wisdom-inspiration' ||
+    pathname === '/activities-gallery' ||
+    pathname === '/admissions' ||
+    pathname === '/admissions-apply' ||
+    pathname === '/external-cbt-registration' ||
+    pathname === '/contact' ||
+    pathname === '/maps' ||
+    pathname === '/portal-options' ||
+    pathname === '/practice-drills' ||
+    pathname.startsWith('/pages/') ||
+    pathname.startsWith('/updates/');
+
+  // Customer Care is a public-website entry point. Do not mount it in
+  // authenticated school workspaces, dashboards, or private control centres.
+  return isPublicWebsitePage ? <ResaAssistantWidget /> : null;
+}
+
 function App() {
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -3884,7 +3912,7 @@ function App() {
         }>
           <AppRoutes />
           <TechnicalSupportLauncher />
-          <ResaAssistantWidget />
+          <PublicWebsiteAssistant />
           <PasskeySetupPrompt />
           <SessionIdleLock />
         </Suspense>
