@@ -342,7 +342,7 @@ function FloatingCustomerCare() {
 
   // Capture the pointer on the stable outer floating layer, not the moving
   // button. This keeps Android touch dragging alive while the button rerenders.
-  function startDrag(event: PointerEvent<HTMLDivElement>) {
+  function startDrag(event: PointerEvent<HTMLButtonElement>) {
     if (event.button !== 0 || !buttonRef.current?.contains(event.target as Node)) return;
     const rect = buttonRef.current.getBoundingClientRect();
     suppressClick.current = false;
@@ -357,12 +357,12 @@ function FloatingCustomerCare() {
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+  function moveDrag(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId || !buttonRef.current) return;
     const dx = event.clientX - current.startX;
     const dy = event.clientY - current.startY;
-    if (Math.hypot(dx, dy) > 3) current.moved = true;
+    if (Math.hypot(dx, dy) > 7) current.moved = true;
     if (!current.moved) return;
 
     const button = buttonRef.current;
@@ -376,7 +376,7 @@ function FloatingCustomerCare() {
     });
   }
 
-  function endDrag(event: PointerEvent<HTMLDivElement>) {
+  function endDrag(event: PointerEvent<HTMLButtonElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     suppressClick.current = current.moved;
@@ -391,12 +391,7 @@ function FloatingCustomerCare() {
   return (
     <>
       <div
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={endDrag}
-        className="z-[90] touch-pan-y"
+        className="z-[90]"
         style={{
           position: "fixed",
           left: position ? position.left : undefined,
@@ -433,13 +428,18 @@ function FloatingCustomerCare() {
         <button
           ref={buttonRef}
           type="button"
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           onClick={() => {
             if (suppressClick.current) { suppressClick.current = false; return; }
             setOpen(value => !value);
           }}
           aria-label={open ? "Close customer care options" : "Open customer care options"}
           aria-expanded={open}
-          title="Drag to move; tap for customer care"
+          title="Press and drag to move; tap for customer care"
           className="flex h-10 touch-none select-none items-center gap-2 rounded-full border border-[#f2df9b] bg-[#174b35] px-3 text-xs font-extrabold text-white shadow-[0_5px_18px_rgba(16,59,45,.28)] transition hover:bg-[#103b2d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d8b765] focus-visible:ring-offset-2 cursor-grab active:cursor-grabbing"
         >
           <MessageCircle size={16} aria-hidden="true" />
