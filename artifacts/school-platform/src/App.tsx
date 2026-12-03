@@ -3898,6 +3898,29 @@ function PublicWebsiteAssistant() {
 function App() {
   const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
+  // Remove invisible Unicode characters that can be appended to a URL when
+  // copied from messaging apps. Without this, the browser requests a path that
+  // looks identical to the homepage but does not match the public route.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const pathname = window.location.pathname;
+    const cleanedPathname = pathname
+      .replace(/%E2%81%A0/gi, '')
+      .replace(/%E2%80%8[B-F]/gi, '')
+      .replace(/%EF%BB%BF/gi, '')
+      .replace(/[\u200B-\u200F\u2060\uFEFF]/g, '');
+
+    if (cleanedPathname !== pathname) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${cleanedPathname}${window.location.search}${window.location.hash}`,
+      );
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={basePath}>
