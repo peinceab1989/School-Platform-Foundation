@@ -340,9 +340,12 @@ function FloatingCustomerCare() {
     return () => window.removeEventListener("resize", keepButtonInView);
   }, [position]);
 
-  function startDrag(event: PointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
+  // Capture the pointer on the stable outer floating layer, not the moving
+  // button. This keeps Android touch dragging alive while the button rerenders.
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !buttonRef.current?.contains(event.target as Node)) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    suppressClick.current = false;
     drag.current = {
       pointerId: event.pointerId,
       offsetX: event.clientX - rect.left,
@@ -354,24 +357,26 @@ function FloatingCustomerCare() {
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function moveDrag(event: PointerEvent<HTMLButtonElement>) {
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!current || current.pointerId !== event.pointerId || !buttonRef.current) return;
     const dx = event.clientX - current.startX;
     const dy = event.clientY - current.startY;
-    if (Math.hypot(dx, dy) > 7) current.moved = true;
+    if (Math.hypot(dx, dy) > 3) current.moved = true;
     if (!current.moved) return;
 
-    const button = event.currentTarget;
+    const button = buttonRef.current;
     const width = button.offsetWidth || 90;
     const height = button.offsetHeight || 40;
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
     setPosition({
-      left: Math.max(8, Math.min(window.innerWidth - width - 8, event.clientX - current.offsetX)),
-      top: Math.max(8, Math.min(window.innerHeight - height - 8, event.clientY - current.offsetY)),
+      left: Math.max(8, Math.min(viewportWidth - width - 8, event.clientX - current.offsetX)),
+      top: Math.max(8, Math.min(viewportHeight - height - 8, event.clientY - current.offsetY)),
     });
   }
 
-  function endDrag(event: PointerEvent<HTMLButtonElement>) {
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     suppressClick.current = current.moved;
@@ -386,10 +391,20 @@ function FloatingCustomerCare() {
   return (
     <>
       <div
-        className="z-[90]"
-        style={position
-          ? { position: "fixed", left: position.left, top: position.top }
-          : { position: "fixed", right: 16, bottom: 92 }}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
+        className="z-[90] touch-pan-y"
+        style={{
+          position: "fixed",
+          left: position ? position.left : undefined,
+          top: position ? position.top : undefined,
+          right: position ? undefined : 16,
+          bottom: position ? undefined : 92,
+          willChange: drag.current?.moved ? "left, top" : "auto",
+        }}
       >
         {open && (
           <div
@@ -418,11 +433,6 @@ function FloatingCustomerCare() {
         <button
           ref={buttonRef}
           type="button"
-          onPointerDown={startDrag}
-          onPointerMove={moveDrag}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onLostPointerCapture={endDrag}
           onClick={() => {
             if (suppressClick.current) { suppressClick.current = false; return; }
             setOpen(value => !value);
