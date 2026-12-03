@@ -372,8 +372,9 @@ function FloatingCustomerCare() {
   }
 
   function endDrag(event: PointerEvent<HTMLButtonElement>) {
-    if (drag.current && drag.current.pointerId !== event.pointerId) return;
-    suppressClick.current = Boolean(drag.current?.moved);
+    const current = drag.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    suppressClick.current = current.moved;
     drag.current = null;
   }
 
