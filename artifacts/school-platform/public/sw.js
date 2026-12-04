@@ -1,4 +1,4 @@
-const CACHE_NAME = 'resa-offline-v4';
+const CACHE_NAME = 'resa-offline-v5';
 const OFFLINE_URL = '/offline.html';
 const SHARE_INBOX_DB = 'resa-drive-share-inbox';
 const SHARE_INBOX_STORE = 'pending';
